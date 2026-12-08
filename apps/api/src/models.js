@@ -131,3 +131,14 @@ export const AdminSession = mongoose.model("AdminSession", adminSessionSchema);
 export const Upload = mongoose.model("Upload", uploadSchema);
 export const CustomRequest = mongoose.model("CustomRequest", customSchema);
 export const Order = mongoose.model("Order", orderSchema);
+
+// One public review per verified buyer per product; customer identity is private.
+const productReviewSchema = new mongoose.Schema({
+  productId: { type: String, required: true },
+  customerPhone: { type: String, required: true, select: false },
+  rating: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+  comment: { type: String, required: true, trim: true, maxlength: 1000 }
+}, options);
+productReviewSchema.index({ productId: 1, customerPhone: 1 }, { unique: true });
+productReviewSchema.index({ productId: 1, createdAt: -1, _id: -1 });
+export const ProductReview = mongoose.model("ProductReview", productReviewSchema);

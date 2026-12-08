@@ -1,0 +1,23 @@
+.section { margin-top: 3rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.panel { border: 1px solid #dce3d9; border-radius: 16px; padding: clamp(1rem, 3vw, 1.6rem); min-width: 0; }
+.panel h3 { margin: 0 0 .65rem; }
+.summary { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-bottom: .8rem; }
+.summary strong { font-size: 1.5rem; }
+.stars { color: #946515; font-size: 1.25rem; white-space: nowrap; letter-spacing: .08em; }
+.review { border-top: 1px solid #dce3d9; padding: 1rem 0; }
+.reviewHeader { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.verified { font-size: .75rem; color: #365942; background: #e8efe5; border-radius: 12px; padding: .2rem .55rem; }
+.comment { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
+.review time { font-size: .8rem; opacity: .75; }
+.form { display: grid; gap: .65rem; margin-top: 1rem; }
+.form textarea { width: 100%; resize: vertical; min-height: 110px; }
+.ratingField { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ratingOptions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.ratingOptions label { display: grid; place-items: center; position: relative; min-width: 44px; min-height: 44px; cursor: pointer; font-size: 1.85rem; color: #626e62; border-radius: 8px; }
+.ratingOptions label.selected { color: #946515; }
+.ratingOptions input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.ratingOptions label:focus-within { outline: 2px solid #365942; outline-offset: 2px; }
+.pagination { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.feedback { margin-top: 1rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .grid { grid-template-columns: minmax(0, 1fr); } }
