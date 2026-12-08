@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { money } from "@cake-galaxy/catalog";
 import PhoneVerification from "./PhoneVerification";
+import MapPinPicker from "./MapPinPicker";
 import { useStore } from "./Storefront";
 import { addCalendarDays, availableDeliverySlots, firstAvailableDate, indiaNow, isBookableDate } from "./deliverySchedule";
 import { calculateChatTotal, makeChatOrderPayload, makeConfirmedChatReceipt, methodsAvailable, phoneValid, pinValid, validateChatCart, validateChatDetails } from "./chatCheckout.mjs";
@@ -51,6 +52,7 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
  const [phone,setPhone]=useState(session.phone||"");
  const [senderName,setSenderName]=useState("");
  const [recipient,setRecipient]=useState(initialAddress);
+ const [location,setLocation]=useState(null);
  const [config,setConfig]=useState(null);
  const [method,setMethod]=useState("");
  const [accepted,setAccepted]=useState(false);
@@ -107,12 +109,14 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
      line2:String(fields.get("line2")||"").trim(),
      city:String(fields.get("city")||"").trim(),
      pincode:pin,
+     ...(location ? { location } : {}),
      whatsapp:fields.get("whatsapp")==="on"
    };
    if(!session.authenticated||session.phone!==phone)throw Error("Please verify your phone number again.");
    validateChatDetails({sender:{name:nextSender,phone},address:nextAddress,delivery,pincode:pin});
    validateChatCart(cart,catalog);
-   const fresh=await checkDelivery(pin);
+   const fresh=await checkDelivery(pin, location);
+   if(fresh.locationRequired)throw Error("Pin your exact delivery location first.");
    if(fresh.available!==true)throw Error("Delivery is not available for this pincode.");
    const paymentConfig=await api("/checkout/config");
    const available=methodsAvailable(paymentConfig);
@@ -149,7 +153,8 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
    validateChatCart(cart,catalog);
    const freshConfig=await api("/checkout/config");
    if(!methodsAvailable(freshConfig).some(x=>x.id===method))throw Error("Your selected payment method is no longer available.");
-   const freshDelivery=await checkDelivery(pin);
+   const freshDelivery=await checkDelivery(pin,address.location);
+   if(freshDelivery.locationRequired)throw Error("Pin your exact delivery location first.");
    if(freshDelivery.available!==true)throw Error("Delivery could not be confirmed. No order has been submitted.");
    const freshTotal=calculateChatTotal({cart,catalog,deliveryFee:freshDelivery.deliveryFee,taxRate:freshConfig.taxRate});
    if(freshTotal.total!==confirmedTotal?.total)throw Error("The total has changed. Please review your updated order before confirming.");
@@ -203,7 +208,7 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
      </form>
    </section>}
    {step==="delivery"&&<section>
-     <p className={styles.bot}>Delivery is available for {pin}. Please choose a delivery date and time. Times are in India Standard Time.</p>
+     <p className={styles.bot}>{deliveryQuote?.locationRequired ? "This pincode is in our preliminary delivery area. We will confirm your exact location next." : "Delivery is available for " + pin + "."} Please choose a delivery date and time. Times are in India Standard Time.</p>
      <form className={styles.form} onSubmit={chooseDelivery}>
        <label>Delivery date<input type="date" required min={firstAvailableDate()} max={addCalendarDays(today,31)} value={delivery.date} onChange={e=>setDelivery({date:e.target.value,slot:""})}/></label>
        <label>Delivery time<select required value={delivery.slot} onChange={e=>setDelivery(d=>({...d,slot:e.target.value}))}>
@@ -227,6 +232,7 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
        <label>House / flat and street<input name="line1" maxLength={160} required defaultValue={recipient.line1}/></label>
        <label>Area / landmark (optional)<input name="line2" maxLength={160} defaultValue={recipient.line2}/></label>
        <label>City<input name="city" maxLength={60} required defaultValue={recipient.city}/></label>
+       <MapPinPicker value={location} onChange={setLocation}/>
        <label className={styles.checkbox}><input type="checkbox" name="whatsapp" defaultChecked={recipient.whatsapp}/> Receive optional order updates on WhatsApp</label>
        <p className={styles.small}>Delivery pincode: {pin}. You can edit it by returning to the previous step.</p>
        <button type="submit" aria-busy={busy} disabled={busy}><ButtonContent busy={busy} pendingLabel="Preparing order review…">Review your order</ButtonContent></button>

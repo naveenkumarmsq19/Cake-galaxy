@@ -65,10 +65,10 @@ export function StoreProvider({ children, initialCatalog }) {
     return result;
   }
 
-  async function checkDelivery(pin) {
+  async function checkDelivery(pin, location) {
     if (!/^[1-9][0-9]{5}$/.test(pin)) throw new Error("Enter a valid 6-digit pincode.");
     try {
-      const available = await api("/delivery?pincode=" + encodeURIComponent(pin));
+      const available = location ? await api("/delivery/location", { method: "POST", body: { pincode: pin, location } }) : await api("/delivery?pincode=" + encodeURIComponent(pin));
       if (typeof available.available !== "boolean") throw Object.assign(new Error("Delivery could not be confirmed yet."), { serviceUnavailable: true });
       if (available.available) {
         setPincode(pin);
@@ -204,7 +204,7 @@ export function Header() {
       <div className="header-main wrap">
         <Link className="brand" href="/" aria-label="Cake Galaxy home"><img className="brand-logo" src="/images/cake-galaxy-sage-logo.webp" alt="" width={58} height={58} decoding="async"/><span className="brand-wordmark">cake galaxy<small>MADE FOR YOUR MOMENTS</small></span></Link>
         <form className="header-search" action="/shop" role="search"><Icon name="search"/><input name="q" type="search" aria-label="Search cakes" placeholder="Find your favourite cake"/><button type="submit" aria-label="Search"><Icon name="arrow"/></button></form>
-        <button className="delivery-button" type="button" onClick={() => { setPin(pincode); setDeliveryOpen(true); }}><span><small>{quote?.available ? "DELIVER TO" : "CHECK DELIVERY"}</small><strong>{pincode || "Enter pincode"}</strong></span></button>
+        <button className="delivery-button" type="button" onClick={() => { setPin(pincode); setDeliveryOpen(true); }}><span><small>{quote?.available && !quote.provisional ? "DELIVER TO" : "CHECK DELIVERY"}</small><strong>{pincode || "Enter pincode"}</strong></span></button>
         <div className="header-actions"><Link className="header-action" href="/orders" aria-label="Account"><Icon name="user"/><span>Account</span></Link><Link className="header-action bag-link" href="/cart" aria-label="Shopping bag"><Icon name="bag"/><span>Bag</span>{count > 0 && <b className="cart-count">{count}</b>}</Link></div>
       </div>
       <nav className="category-nav" aria-label="Shop categories"><div className="wrap category-inner">

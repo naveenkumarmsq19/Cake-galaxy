@@ -9,6 +9,7 @@ import { applyApprovedLaunchCatalogue } from "./approvedCatalogue.js";
 import { applyCakeWeightLimit } from "./cakeWeightMigration.js";
 import { bootstrapCategories } from "./categoryService.js";
 import { paymentReadiness } from "./paymentReadiness.js";
+import { branchSeeds, migrateBasePincodeIndex, radiusMode, seedRadiusAreas } from "./deliveryRadius.js";
 
 config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -39,11 +40,8 @@ async function start() {
   const remapped = await bootstrapCategories();
   process.stdout.write("Shop categories ready; automatically classified " + remapped + " product(s).\n");
 
-  const initialBranches = [
-    { code: "BR01", name: "Peenya", address: "Laggere Main Rd, Preethi Nagar, MEI Colony, Phase 3, Peenya, Bengaluru, Karnataka 560058", basePincode: "560058" },
-    { code: "BR02", name: "Nagasandra", address: "1st Main Road, Chikkabidrikallu, Nagasandra, near Government School, Bengaluru, Karnataka 560073", basePincode: "560073" }
-  ];
-  await Branch.bulkWrite(initialBranches.map((branch) => ({
+  await migrateBasePincodeIndex(Branch);
+  await Branch.bulkWrite(branchSeeds.map(({coverageCandidates, ...branch}) => ({
     updateOne: {
       filter: { code: branch.code },
       update: { $setOnInsert: { ...branch, radiusKm: 5, active: false } },
@@ -54,6 +52,7 @@ async function start() {
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0) throw new Error("DELIVERY_FEE_PAISE must be a non-negative whole number.");
   const allBranches = await Branch.find({}, { _id: 1, basePincode: 1 }).lean();
   await ensureBaseServiceAreas(allBranches, ServiceArea, deliveryFee);
+  if (radiusMode()) await seedRadiusAreas(Branch, ServiceArea, deliveryFee);
   const adminSetup = await bootstrapSuperAdmin(AdminUser, process.env.ADMIN_BOOTSTRAP_EMAIL, process.env.ADMIN_BOOTSTRAP_PASSWORD);
   if (adminSetup === "created") process.stdout.write("Initial Super Admin created. Remove bootstrap secrets from the environment and restart.\n");
   if (adminSetup === "missing") process.stdout.write("Admin setup pending: set ADMIN_BOOTSTRAP_EMAIL and a 12–128 character ADMIN_BOOTSTRAP_PASSWORD once.\n");
