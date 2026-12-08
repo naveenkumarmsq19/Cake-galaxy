@@ -9,6 +9,7 @@ import { ProductCard, SectionHeading } from "../components/Products";
 import PhoneVerification from "../components/PhoneVerification";
 import ProductGallery from "../components/ProductGallery";
 import ProductReviews from "../components/ProductReviews";
+import MapPinPicker from "../components/MapPinPicker";
 import { imageDelivery } from "../components/imageDelivery.mjs";
 import CakeLoader, { ButtonContent } from "../components/CakeLoader";
 import LoadingSkeleton, { LoadingPage } from "../components/LoadingSkeleton";
@@ -154,6 +155,7 @@ export function Custom() {
   const [busy, setBusy] = useState(false);
   const [uploadStage, setUploadStage] = useState("");
   const [customPhone, setCustomPhone] = useState("");
+  const [customLocation, setCustomLocation] = useState(null);
 
   useEffect(() => {
     if (session.authenticated && !customPhone) setCustomPhone(session.phone);
@@ -202,6 +204,9 @@ export function Custom() {
     const data = Object.fromEntries(new FormData(form));
     setBusy(true);
     try {
+      const coverage = customLocation ? await api("/delivery/location", { method: "POST", body: { pincode: data.customPincode, location: customLocation } }) : await api("/delivery?pincode=" + encodeURIComponent(data.customPincode));
+      if (coverage.locationRequired && !customLocation) throw new Error("Pin your delivery location before submitting.");
+      if (!coverage.available) throw new Error("Delivery is unavailable at this location.");
       const formData = new FormData();
       formData.append("reference", file);
       setUploadStage("Uploading your design image…");
@@ -209,7 +214,7 @@ export function Custom() {
       setUploadStage("Submitting your design…");
       const result = await api("/custom-requests", {
         method: "POST",
-        body: { ...data, productId: selected.id, weightKg, customPhone, uploadId: uploaded.id }
+        body: { ...data, productId: selected.id, weightKg, customPhone, customLocation, uploadId: uploaded.id }
       });
       setFeedback("Request " + result.reference + " received. Our team will review the design and contact you with the final quote.");
       form.reset();
@@ -217,6 +222,7 @@ export function Custom() {
       setProductId("");
       setWeightKg(1);
       setTier("basic");
+      setCustomLocation(null);
     } catch (error) {
       setFeedback(error.message);
     } finally {
@@ -283,6 +289,7 @@ export function Custom() {
             <div className="field"><label htmlFor="requiredDate">Required date</label><input id="requiredDate" name="requiredDate" type="date" required/></div>
             <div className="field"><label htmlFor="customPincode">Delivery pincode</label><input id="customPincode" name="customPincode" defaultValue={pincode} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} required/></div>
           </div>
+          <MapPinPicker value={customLocation} onChange={setCustomLocation}/>
           <div className="field"><h3>Your contact number</h3>
             {session.authenticated && session.phone === customPhone ? <p className="verified-badge">+91 {session.phone} · Verified</p> : <PhoneVerification phone={customPhone} onPhoneChange={setCustomPhone}/>}
           </div>

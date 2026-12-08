@@ -13,6 +13,7 @@ import { Customer, Session, LoginChallenge, Product, Category, ServiceArea, Bran
 import { createAdminRouter } from "./admin.js";
 import { createProductGalleryRouter } from "./gallery.js";
 import { registerProductReviewRoutes } from "./productReviews.js";
+import { nearestBranch, radiusMode, validLocation } from "./deliveryRadius.js";
 import { HttpError, phoneNumber, text, deliveryDate, priceItem, safeCompare, validateDeliverySlot, deliveryLocation } from "./validation.js";
 import { razorpay, sendOtp, verifyOtp, validPaymentSignature, validWebhookSignature, sendWhatsApp } from "./providers.js";
 import { issueInvoice, merchantGstRegistered } from "./invoice.js";
@@ -30,9 +31,19 @@ const codReady = () => codReadiness().ready;
 const testPhoneEnabled = (phone) => process.env.NODE_ENV !== "production" && process.env.TEST_MODE_ENABLED === "true" && /^[6-9][0-9]{9}$/.test(process.env.TEST_PHONE || "") && /^[0-9]{6}$/.test(process.env.TEST_OTP_CODE || "") && phone === process.env.TEST_PHONE;
 const returnOrder = (order) => ({ reference: order.reference, amount: order.amount, status: order.status, statusLabel: order.paymentStatus === "test_cod" ? "Test COD · " + order.status.replaceAll("_", " ") : (order.paymentMethod === "cod" || order.paymentStatus?.startsWith("cod_")) ? "COD · " + order.status.replaceAll("_", " ") : order.status === "pending_payment" ? "Awaiting payment" : order.status === "confirmed" ? "Order confirmed" : order.status, paymentStatus: order.paymentStatus, paymentMethod: order.paymentMethod || (order.paymentStatus?.startsWith("cod_") ? "cod" : order.paymentStatus === "test_cod" ? "test_cod" : "online"), testOrder: order.testOrder === true, cancellation: visibleCancellation(order.cancellation), deliveryLabel: order.delivery?.date + " · " + order.delivery?.slot, whatsappSent: order.notificationStatus === "sent" });
 
-async function deliveryAssignment(pincode) {
+async function deliveryAssignment(pincode, location, { preliminary = false } = {}) {
   const area = await ServiceArea.findOne({ pincode, active: true }).lean();
-  if (!area?.branchId || !Number.isSafeInteger(area.deliveryFee) || area.deliveryFee < 0) return null;
+  if (!area || !Number.isSafeInteger(area.deliveryFee) || area.deliveryFee < 0) return null;
+  if (radiusMode()) {
+    const branches = await Branch.find({ active: true, locationVerified: true }).lean();
+    if (!location) {
+      if (!preliminary || !branches.some(b => validLocation(b.location))) return null;
+      return { area, provisional: true };
+    }
+    const selected = nearestBranch(branches, location);
+    return selected ? { area, branch: selected.branch, distanceKm: selected.distanceKm } : null;
+  }
+  if (area.radiusOnly || !area.branchId) return null;
   const branch = await Branch.findOne({ _id: area.branchId, active: true }).lean();
   return branch ? { area, branch } : null;
 }
@@ -173,8 +184,17 @@ export function createApp() {
   app.get("/api/delivery", async (req, res) => {
     const pincode = String(req.query.pincode || "");
     if (!/^[1-9][0-9]{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid 6-digit pincode.");
-    const assignment = await deliveryAssignment(pincode);
-    res.json(assignment ? { available: true, deliveryFee: assignment.area.deliveryFee, slots } : { available: false });
+    const assignment = await deliveryAssignment(pincode, null, { preliminary: true });
+    res.json(assignment ? { available: true, deliveryFee: assignment.area.deliveryFee, slots, ...(assignment.provisional ? { locationRequired: true, provisional: true } : {}) } : { available: false });
+  });
+  app.post("/api/delivery/location", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const pincode = text(req.body?.pincode, 6);
+    if (!/^[1-9][0-9]{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid 6-digit pincode.");
+    const location = deliveryLocation(req.body?.location);
+    if (!location) throw new HttpError(400, "Pin the delivery location first.");
+    const assignment = await deliveryAssignment(pincode, location);
+    res.json(assignment ? { available: true, deliveryFee: assignment.area.deliveryFee, slots, ...(radiusMode() ? { locationVerified: true } : {}) } : { available: false });
   });
   app.get("/api/session", async (req, res) => {
     const session = await findSession(req);
@@ -249,8 +269,10 @@ export function createApp() {
     const body = req.body || {};
     const pincode = text(body.customPincode, 6);
     if (!/^[1-9][0-9]{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid pincode.");
-    const assignment = await deliveryAssignment(pincode);
-    if (!assignment) throw new HttpError(400, "We can't deliver to this pincode yet.");
+    const location = deliveryLocation(body.customLocation);
+    if (radiusMode() && !location) throw new HttpError(400, "Pin your delivery location first.");
+    const assignment = await deliveryAssignment(pincode, location);
+    if (!assignment) throw new HttpError(400, radiusMode() ? "Delivery is unavailable at this location." : "We can't deliver to this pincode yet.");
     if (phoneNumber(body.customPhone) !== req.customer) throw new HttpError(400, "Verify the mobile number used for this request.");
 
     // Never trust the browser for flavour, tier or price. Read the active catalogue.
@@ -284,6 +306,7 @@ export function createApp() {
       notes: text(body.notes || "", 2000, false),
       requiredDate: deliveryDate(body.requiredDate),
       customPincode: pincode, customPhone: req.customer,
+      ...(location ? { customLocation: location } : {}),
       branchId: assignment.branch._id
     });
     // Only the admin sees the internal base estimate; the customer receives a reference.
@@ -326,8 +349,10 @@ export function createApp() {
     const recipientPhone = phoneNumber(address.phone);
     const pincode = text(address.pincode, 6);
     if (!/^[1-9][0-9]{5}$/.test(pincode)) throw new HttpError(400, "Enter a valid delivery pincode.");
-    const assignment = await deliveryAssignment(pincode);
-    if (!assignment) throw new HttpError(400, "Delivery isn't available at that pincode.");
+    const location = deliveryLocation(address.location);
+    if (radiusMode() && !location) throw new HttpError(400, "Pin your delivery location before placing an order.");
+    const assignment = await deliveryAssignment(pincode, location);
+    if (!assignment) throw new HttpError(400, radiusMode() ? "Delivery is unavailable at this location." : "Delivery isn't available at that pincode.");
     const { area, branch } = assignment;
     const delivery = { date: deliveryDate(body.delivery?.date), slot: text(body.delivery?.slot, 40) };
     validateDeliverySlot(delivery.date, delivery.slot, new Date(), Number(process.env.MIN_PREP_MINUTES || "0"));
@@ -362,7 +387,7 @@ export function createApp() {
     }
     const reference = (testCod ? "CGT" : "CG") + randomBytes(8).toString("hex").toUpperCase();
     const order = await Order.create({ reference, customerPhone: req.customer, sender: { name: senderName, phone: req.customer }, idempotencyKey, items, branchId: branch._id,
-      assignmentHistory: [{ from: null, to: branch._id, reason: "pincode", at: new Date() }],
+      assignmentHistory: [{ from: null, to: branch._id, reason: radiusMode() ? "nearest_verified_branch_5km" : "pincode", at: new Date() }],
       address: { name: text(address.name, 80), phone: recipientPhone, line1: text(address.line1, 160), line2: text(address.line2 || "", 160, false), pincode, city: text(address.city, 60), ...(address.location ? { location: deliveryLocation(address.location) } : {}) },
       delivery, gst, subtotal, deliveryFee: area.deliveryFee, tax, amount, currency: "INR", paymentMethod: method, whatsappConsent: !testCod && address.whatsapp === true,
       ...(testCod ? { testOrder: true, paymentStatus: "test_cod", status: "confirmed", notificationStatus: "skipped" } : cod ? { paymentStatus: "cod_pending", status: "confirmed" } : {}) });

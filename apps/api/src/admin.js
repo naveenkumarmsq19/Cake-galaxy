@@ -5,7 +5,7 @@ import { createHash, randomBytes, scrypt as rawScrypt, timingSafeEqual } from "n
 import { promisify } from "node:util";
 import mongoose from "mongoose";
 import { AdminSession, AdminUser, Branch, CustomRequest, Order, Product, Category, ServiceArea, Upload } from "./models.js";
-import { HttpError, text } from "./validation.js";
+import { HttpError, text, deliveryLocation } from "./validation.js";
 import { registerAdminGalleryRoutes } from "./gallery.js";
 import { suggestCategory, categorySlug, syncAutoCategories } from "./categoryService.js";
 import { registerCancellationAdminRoutes, visibleCancellation } from "./cancellations.js";
@@ -118,7 +118,6 @@ export function createAdminRouter() {
     const code = text(req.body?.code, 24).toUpperCase();
     if (!/^[A-Z0-9_-]{2,24}$/.test(code)) throw new HttpError(400, "Branch code must contain 2–24 letters or numbers.");
     const basePincode = pin(req.body?.basePincode);
-    if (await Branch.exists({ basePincode })) throw new HttpError(409, "A branch already has that base pincode.");
     const branch = await Branch.create({ code, name: text(req.body?.name, 80), address: text(req.body?.address, 250), basePincode, radiusKm: 5, active: false });
     res.status(201).json({ branch });
   });
@@ -127,7 +126,12 @@ export function createAdminRouter() {
     for (const field of ["name", "address"]) if (req.body?.[field] !== undefined) changes[field] = text(req.body[field], field === "name" ? 80 : 250);
     if (req.body?.basePincode !== undefined) {
       changes.basePincode = pin(req.body.basePincode);
-      if (await Branch.exists({ _id: { $ne: objectId(req.params.id) }, basePincode: changes.basePincode })) throw new HttpError(409, "A branch already has that base pincode.");
+    }
+    if (changes.address !== undefined || changes.basePincode !== undefined) changes.locationVerified = false;
+    if (req.body?.location !== undefined) {
+      changes.location = deliveryLocation(req.body.location);
+      if (!changes.location || req.body.locationVerified !== true) throw new HttpError(400, "Confirm the exact store coordinates before saving.");
+      changes.locationVerified = true;
     }
     if (req.body?.active !== undefined) {
       if (typeof req.body.active !== "boolean") throw new HttpError(400, "Invalid branch status.");

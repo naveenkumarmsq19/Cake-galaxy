@@ -40,13 +40,16 @@ const areaSchema = new mongoose.Schema({
   deliveryFee: { type: Number, required: true },
   active: { type: Boolean, default: true },
   branchId: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", index: true },
+  radiusOnly: { type: Boolean, default: false },
   kitchenCode: String
 }, options);
 const branchSchema = new mongoose.Schema({
   code: { type: String, unique: true, required: true },
   name: { type: String, required: true },
   address: { type: String, required: true },
-  basePincode: { type: String, unique: true, required: true },
+  basePincode: { type: String, required: true },
+  location: { lat: Number, lng: Number },
+  locationVerified: { type: Boolean, default: false },
   radiusKm: { type: Number, default: 5 },
   active: { type: Boolean, default: true }
 }, options);
@@ -80,6 +83,7 @@ const customSchema = new mongoose.Schema({
   quoteNotes: String, quotedAt: Date,
   quotedBy: { type: mongoose.Schema.Types.ObjectId, ref: "AdminUser" },
   notes: String, requiredDate: String, customPincode: String,
+  customLocation: { lat: Number, lng: Number },
   customPhone: String, status: { type: String, default: "requested" },
   branchId: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", index: true }
 }, options);
