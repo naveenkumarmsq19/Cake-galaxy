@@ -19,7 +19,12 @@ export const branchSeeds = [
       "560015",
       "560091",
       "560013"
-    ]
+    ],
+    "location": {
+      "lat": 13.0187067,
+      "lng": 77.5200814
+    },
+    "locationVerified": true
   },
   {
     "code": "BR02",
@@ -36,7 +41,12 @@ export const branchSeeds = [
       "560107",
       "560115",
       "560091"
-    ]
+    ],
+    "location": {
+      "lat": 13.0565259,
+      "lng": 77.5065399
+    },
+    "locationVerified": true
   },
   {
     "code": "BR03",
@@ -57,7 +67,12 @@ export const branchSeeds = [
       "560010",
       "560023",
       "560098"
-    ]
+    ],
+    "location": {
+      "lat": 12.9686086,
+      "lng": 77.5243377
+    },
+    "locationVerified": true
   },
   {
     "code": "BR04",
@@ -77,8 +92,8 @@ export const branchSeeds = [
       "560015"
     ],
     "location": {
-      "lat": 13.010513,
-      "lng": 77.506672
+      "lat": 13.010515,
+      "lng": 77.5066771
     },
     "locationVerified": true
   },
@@ -101,7 +116,12 @@ export const branchSeeds = [
       "560108",
       "560028",
       "560026"
-    ]
+    ],
+    "location": {
+      "lat": 12.9115933,
+      "lng": 77.5394951
+    },
+    "locationVerified": true
   },
   {
     "code": "BR06",
@@ -138,7 +158,12 @@ export const branchSeeds = [
       "560090",
       "562123",
       "562130"
-    ]
+    ],
+    "location": {
+      "lat": 13.0562184,
+      "lng": 77.4597416
+    },
+    "locationVerified": true
   }
 ];
 export const radiusMode = () => process.env.DELIVERY_RADIUS_ENABLED === "true";
@@ -181,5 +206,18 @@ export async function seedRadiusAreas(Branch, ServiceArea, deliveryFee) {
   for (const [pincode,code] of candidateMappings()) {
     if (!ids.has(code)) continue;
     await ServiceArea.updateOne({pincode}, {$setOnInsert:{pincode,branchId:ids.get(code),deliveryFee,active:true,radiusOnly:true}}, {upsert:true});
+  }
+}
+
+// Backfill the operator-supplied map pins for existing matching store records.
+ // Never overwrite a subsequently edited address, an operator's own pin, or branch activation.
+export async function backfillBranchLocations(Branch) {
+  for (const seed of branchSeeds) {
+    const identity = { code: seed.code, address: seed.address, basePincode: seed.basePincode };
+    const eligible = [
+      { "location.lat": { $exists: false }, "location.lng": { $exists: false }, locationVerified: { $ne: true } }
+    ];
+    if (seed.code === "BR04") eligible.push({ "location.lat": 13.010513, "location.lng": 77.506672, locationVerified: true });
+    await Branch.updateOne({ ...identity, $or: eligible }, { $set: { location: seed.location, locationVerified: true } });
   }
 }

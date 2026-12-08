@@ -9,7 +9,7 @@ import { applyApprovedLaunchCatalogue } from "./approvedCatalogue.js";
 import { applyCakeWeightLimit } from "./cakeWeightMigration.js";
 import { bootstrapCategories } from "./categoryService.js";
 import { paymentReadiness } from "./paymentReadiness.js";
-import { branchSeeds, migrateBasePincodeIndex, radiusMode, seedRadiusAreas } from "./deliveryRadius.js";
+import { branchSeeds, migrateBasePincodeIndex, radiusMode, seedRadiusAreas, backfillBranchLocations } from "./deliveryRadius.js";
 
 config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -48,6 +48,7 @@ async function start() {
       upsert: true
     }
   })));
+  await backfillBranchLocations(Branch);
   const deliveryFee = Number(process.env.DELIVERY_FEE_PAISE || "4900");
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0) throw new Error("DELIVERY_FEE_PAISE must be a non-negative whole number.");
   const allBranches = await Branch.find({}, { _id: 1, basePincode: 1 }).lean();

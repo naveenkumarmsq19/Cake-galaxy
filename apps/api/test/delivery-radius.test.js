@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { branchSeeds, distanceKm, nearestBranch, candidateMappings, migrateBasePincodeIndex } from "../src/deliveryRadius.js";
+import { branchSeeds, distanceKm, nearestBranch, candidateMappings, migrateBasePincodeIndex, backfillBranchLocations } from "../src/deliveryRadius.js";
 const point={lat:13,lng:77.5};
 const b=(code,lat,extra={})=>({code,active:true,locationVerified:true,location:{lat,lng:77.5},...extra});
 test("seven stores preserve existing IDs and allow shared pincode",()=>{
   assert.equal(branchSeeds.length,7);
   assert.equal(new Set(branchSeeds.map(x=>x.code)).size,7);
   assert.equal(branchSeeds.filter(x=>x.basePincode==="560058").length,2);
-  assert.equal(branchSeeds.filter(x=>x.locationVerified).length,2);
+  assert.equal(branchSeeds.filter(x=>x.locationVerified).length,7);
   assert.ok(candidateMappings().has("562162"));
   assert.ok(candidateMappings().has("560058"));
 });
@@ -32,4 +32,29 @@ test("index migration drops only obsolete unique postcode index",async()=>{
   const dropped=[];
   await migrateBasePincodeIndex({collection:{indexes:async()=>[{name:"_id_",key:{_id:1},unique:true},{name:"basePincode_1",key:{basePincode:1},unique:true},{name:"code_1",key:{code:1},unique:true}],dropIndex:async name=>dropped.push(name)}});
   assert.deepEqual(dropped,["basePincode_1"]);
+});
+
+test("all seven supplied pins are valid and each store selects itself at its own location",()=>{
+  const active = branchSeeds.map(s=>({...s,active:true}));
+  for(const branch of active){
+    assert.equal(nearestBranch(active,branch.location).branch.code,branch.code);
+    assert.equal(nearestBranch(active,branch.location).distanceKm,0);
+  }
+  assert.equal(candidateMappings().size,40);
+  assert.deepEqual(active.find(s=>s.code==="BR07").location,{lat:13.0562184,lng:77.4597416});
+  assert.deepEqual(active.find(s=>s.code==="BR04").location,{lat:13.010515,lng:77.5066771});
+});
+test("coordinate backfill keeps store identity and changes only missing or old seeded map pins",async()=>{
+  const calls=[];
+  await backfillBranchLocations({updateOne:async(filter,update)=>calls.push({filter,update})});
+  assert.equal(calls.length,7);
+  for(const {filter,update} of calls){
+    const seed=branchSeeds.find(s=>s.code===filter.code);
+    assert.equal(filter.address,seed.address);
+    assert.equal(filter.basePincode,seed.basePincode);
+    assert.deepEqual(filter.$or[0],{"location.lat":{$exists:false},"location.lng":{$exists:false},locationVerified:{$ne:true}});
+    assert.deepEqual(update,{$set:{location:seed.location,locationVerified:true}});
+  }
+  assert.equal(calls.find(c=>c.filter.code==="BR04").filter.$or.length,2);
+  assert.equal(calls.filter(c=>c.filter.code!=="BR04"&&c.filter.$or.length!==1).length,0);
 });
