@@ -43,3 +43,10 @@ The separate `/api/admin` namespace uses a server stored, seven day HttpOnly ses
 Two known branches (560058 and 560073) are seeded inactive. No customer-facing branch names or addresses are returned. The third supplied branch address duplicates the second and is intentionally not seeded. Existing unassigned service-area rows are not serviceable until mapped. Pincode assignment is deterministic and auto applied to orders, while exact 5 km geofencing needs verified branch/customer coordinates and is not implemented from a pincode alone. Cancellation requests appear on orders; refund processing remains in Razorpay until an approved refund workflow is connected.
 
 For production, configure HTTPS, same-site app/API domains, secure cookies, MongoDB backups, provider keys and signed webhook. Confirm cancellation rules, GST treatment, slots, photos and policies with the merchant before changing approval flags. The supplied UI and provider adapters have local tests, but live OTP/payment/provider behavior needs test credentials and end-to-end checks in that merchant environment.
+
+
+## Product reviews
+
+- `GET /products/:productId/reviews?page=1`: public product-specific rating average, count and newest-first review pages (10 per page). No customer phone, order reference or personal name is returned.
+- `GET /products/:productId/reviews/eligibility`: authenticated customer only; returns whether that account has a delivered, paid, non-test order for this product and has not already reviewed it.
+- `POST /products/:productId/reviews`: authenticated with CSRF; accepts integer `rating` (1–5) and `comment` (1–1000 characters). Only real delivered purchases qualify; one review per account per product. Public reviews appear immediately; no fake seed reviews or review moderation UI is included. Customers are reminded not to include personal information.

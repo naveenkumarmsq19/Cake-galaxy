@@ -8,6 +8,7 @@ import { Icon, useStore } from "../components/Storefront";
 import { ProductCard, SectionHeading } from "../components/Products";
 import PhoneVerification from "../components/PhoneVerification";
 import ProductGallery from "../components/ProductGallery";
+import ProductReviews from "../components/ProductReviews";
 import { imageDelivery } from "../components/imageDelivery.mjs";
 import CakeLoader, { ButtonContent } from "../components/CakeLoader";
 import LoadingSkeleton, { LoadingPage } from "../components/LoadingSkeleton";
@@ -129,6 +130,7 @@ export function Product({ productId, legacy = false }) {
       <div className="field-group"><label htmlFor="product-pincode">Delivery pincode</label><input id="product-pincode" name="productPincode" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" maxLength={6} value={deliveryPin} onChange={(event) => { setDeliveryPin(event.target.value.replace(/\D/g, "").slice(0, 6)); setFeedback(""); }} placeholder="Enter 6-digit pincode" required/><p className="subtle">{/^[1-9][0-9]{5}$/.test(deliveryPin) ? "Delivery availability and charges are confirmed before payment." : "Enter a 6-digit pincode to continue."}</p></div>
       <div className="purchase-bar"><div className="quantity"><button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity">−</button><output>{quantity}</output><button type="button" onClick={() => setQuantity(Math.min(20, quantity + 1))} aria-label="Increase quantity">+</button></div><button className="button" aria-busy={busy} disabled={busy || !/^[1-9][0-9]{5}$/.test(deliveryPin)}><ButtonContent busy={busy} pendingLabel={uploadStage || "Checking delivery…"}>Continue to bag</ButtonContent>{!busy && <Icon name="arrow"/>}</button></div>{uploadStage && <CakeLoader variant="progress" size="small" label={uploadStage} />}<p className="form-message" role="status">{feedback}</p>
     </form></div></div>
+    <ProductReviews key={product.id} productId={product.id} productName={product.name}/>
     {related.length > 0 && <section className="section related-section" aria-labelledby="related-title">
       <div className="section-heading"><div><h2 id="related-title">You may also like</h2><p>More cakes to make your celebration special.</p></div></div>
       <div className="products related-products">{related.map(item => <ProductCard key={item.id} product={item}/>)}</div>

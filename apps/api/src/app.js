@@ -12,6 +12,7 @@ import { addons, approvedWeightsKg, designCakeTier, unitPrice } from "@cake-gala
 import { Customer, Session, LoginChallenge, Product, Category, ServiceArea, Branch, Upload, CustomRequest, Order } from "./models.js";
 import { createAdminRouter } from "./admin.js";
 import { createProductGalleryRouter } from "./gallery.js";
+import { registerProductReviewRoutes } from "./productReviews.js";
 import { HttpError, phoneNumber, text, deliveryDate, priceItem, safeCompare, validateDeliverySlot, deliveryLocation } from "./validation.js";
 import { razorpay, sendOtp, verifyOtp, validPaymentSignature, validWebhookSignature, sendWhatsApp } from "./providers.js";
 import { issueInvoice, merchantGstRegistered } from "./invoice.js";
@@ -146,6 +147,7 @@ export function createApp() {
   });
   app.use("/api/admin", createAdminRouter());
   app.use("/api/product-images", createProductGalleryRouter());
+  registerProductReviewRoutes(app, authenticated);
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
   app.get("/api/ready", (_req, res) => {
