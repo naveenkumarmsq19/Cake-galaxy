@@ -62,7 +62,7 @@ export function localAnswer(text,catalog,selected=null,categories=[]){
  if(!message)return {text:"Please type your question."};
  if(/\b(refund|cancel|cancellation|return)\b/.test(q))return {text:"You can request a cancellation from My Orders. The store reviews eligibility; refunds are not automatic.",link:"/orders"};
  if(/\b(order\s*status|track\s*(my\s*)?order|where\s*(is\s*)?my\s*order|my\s*orders)\b/.test(q))return {text:"Please sign in with your verified mobile number to check your order under My Orders.",link:"/orders"};
- if(/\b(custom|design|photo\s*cake|personalised|personalized)\b/.test(q))return {text:"For a custom or photo cake, upload your reference and requirements on the Custom Cakes page. The store will confirm the quotation.",link:"/custom"};
+ if(/\b(custom|design|photo\s*cake|personalised|personalized)\b/.test(q))return {text:"Open Design Cake to explore our designs or upload your reference for compatible sizes, flavours and prices.",link:"/custom"};
  if(/\b(allerg|nut.free|dairy.free|gluten.free)\b/.test(q))return {text:"Please contact Cake Galaxy about allergies before ordering. Eggless does not mean dairy-free or nut-free.",link:"/help"};
  if(/\b(deliver|delivery|pincode|postal\s*code|ship)\b/.test(q))return {text:"Please enter your six-digit delivery pincode. Availability and charges will be checked before checkout.",askPincode:true};
  const opts=parseOptions(message),matches=findProducts(message,catalog);

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { approvedWeightsKg, discountAmount, regularUnitPrice, unitPrice } from "@cake-galaxy/catalog";
+import { bagListPrice, bagSaving } from "./bagPricing.mjs";
+import { approvedWeightsKg } from "@cake-galaxy/catalog";
 import { categoryHref } from "../seo/urls.mjs";
 import { ButtonContent } from "./CakeLoader";
 
@@ -157,8 +158,8 @@ export function StoreProvider({ children, initialCatalog }) {
     try { sessionStorage.setItem(checkoutKey, JSON.stringify(details)); } catch {}
   }
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotalBeforeDiscount = cart.reduce((sum, item) => sum + regularUnitPrice(item, catalog.find((p) => p.id === item.productId)) * item.quantity, 0);
-  const discountTotal = cart.reduce((sum, item) => sum + discountAmount(item, catalog.find((p) => p.id === item.productId)) * item.quantity, 0);
+  const subtotalBeforeDiscount = cart.reduce((sum, item) => sum + bagListPrice(item, catalog.find((p) => p.id === item.productId)) * item.quantity, 0);
+  const discountTotal = cart.reduce((sum, item) => sum + bagSaving(item, catalog.find((p) => p.id === item.productId)) * item.quantity, 0);
   const subtotal = subtotalBeforeDiscount - discountTotal;
 
   return <StoreContext.Provider value={{ api, checkDelivery, catalog, categories, catalogLoaded, cart, count, subtotal, subtotalBeforeDiscount, discountTotal, hydrated, sessionLoaded, session, setSession, refreshSession, pincode, setPincode, quote, setQuote, address, setAddress, sender, setSender, delivery, setDelivery, receipt, setReceipt, addItem, changeQuantity, removeItem, clearCart, saveCheckoutDetails }}>
@@ -220,7 +221,7 @@ export function Footer() { const { categories } = useStore(); return <footer cla
 
 function answer(message) {
   if (/cancel|refund/i.test(message)) return "Open My orders to request cancellation. Eligibility is reviewed before a refund decision.";
-  if (/custom|design|photo/i.test(message)) return "Choose a sample on Custom cakes or upload a reference. We'll confirm the design and price before payment.";
+  if (/custom|design|photo/i.test(message)) return "Open Design Cake to browse our collection or upload a photo for available sizes and prices.";
   if (/delivery|pincode|slot/i.test(message)) return "Check your delivery pincode before choosing a date and slot in your bag.";
   if (/invoice|gst/i.test(message)) return "A receipt is available after a successful payment when merchant billing is configured.";
   return "I can help with delivery, custom cakes, invoices and cancellation. What would you like to know?";

@@ -2,7 +2,7 @@
 export async function onRequest({ request }) {
   const incoming = new URL(request.url);
   const upstream = new URL(incoming.pathname + incoming.search, "https://cake-galaxy.onrender.com");
-  const privatePath = /^\/api\/(?:auth|admin|session|checkout|orders|uploads|custom-requests|webhooks)(?:\/|$)/.test(incoming.pathname);
+  const privatePath = /^\/api\/(?:auth|admin|session|checkout|orders|uploads|custom-requests|studio|webhooks)(?:\/|$)/.test(incoming.pathname);
   try {
     const response = await fetch(new Request(upstream, request), { redirect: "manual" });
     const safe = new Response(response.body, response);

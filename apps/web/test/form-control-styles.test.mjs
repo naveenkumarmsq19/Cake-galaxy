@@ -41,7 +41,7 @@ test("checkout terms remain mandatory while policies are separate working links"
 
 test("product size and flavour radios retain keyboard accessible pill state",()=>{
   assert.match(product,/name="size" checked=/);
-  assert.match(product,/name="flavourTier"/);
+  assert.match(file("../src/screens/CakeStudio.jsx"),/name="design-weight" checked=/);
   assert.match(globalCss,/\.choice input:checked \+ span/);
   assert.match(globalCss,/\.choice input:focus-visible \+ span/);
   assert.match(globalCss,/\.choice input \{[^}]*min-width: 1px/);
