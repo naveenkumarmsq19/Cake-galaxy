@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import { products, menuProducts } from "@cake-galaxy/catalog";
 import { createApp } from "./app.js";
-import { Product, Branch, ServiceArea, AdminUser, ProductReview } from "./models.js";
+import { StudioAnalysis, StudioRules, StudioQuote } from "./studio/models.js";
+import { Order, Product, Branch, ServiceArea, AdminUser, ProductReview } from "./models.js";
 import { bootstrapSuperAdmin, ensureBaseServiceAreas } from "./bootstrap.js";
 import { applyApprovedLaunchCatalogue } from "./approvedCatalogue.js";
 import { applyCakeWeightLimit } from "./cakeWeightMigration.js";
@@ -16,7 +17,7 @@ config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 async function start() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is missing. Copy apps/api/.env.example to apps/api/.env and set a reachable MongoDB connection string.");
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-  await ProductReview.init();
+  await Promise.all([ProductReview.init(), Order.init(), StudioAnalysis.init(), StudioRules.init(), StudioQuote.init()]);
 
   const catalogueSeed = await Product.bulkWrite(products.map((product) => ({
     updateOne: {

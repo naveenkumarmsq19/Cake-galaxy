@@ -1,3 +1,4 @@
+import { registerStudio, priceDesignItem, retainReferences } from "./studio/routes.js";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -14,7 +15,7 @@ import { createAdminRouter } from "./admin.js";
 import { createProductGalleryRouter } from "./gallery.js";
 import { registerProductReviewRoutes } from "./productReviews.js";
 import { nearestBranch, radiusMode, validLocation } from "./deliveryRadius.js";
-import { HttpError, phoneNumber, text, deliveryDate, priceItem, safeCompare, validateDeliverySlot, deliveryLocation } from "./validation.js";
+import { HttpError, phoneNumber, text, deliveryDate, safeCompare, validateDeliverySlot, deliveryLocation } from "./validation.js";
 import { razorpay, sendOtp, verifyOtp, validPaymentSignature, validWebhookSignature, sendWhatsApp } from "./providers.js";
 import { issueInvoice, merchantGstRegistered } from "./invoice.js";
 import { paymentReadiness, codReadiness } from "./paymentReadiness.js";
@@ -124,7 +125,7 @@ export function createApp() {
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-    if (/^\/api\/(?:auth|admin|session|checkout|orders|uploads|custom-requests|webhooks)(?:\/|$)/.test(req.path)) {
+    if (/^\/api\/(?:auth|admin|session|checkout|orders|uploads|custom-requests|studio|webhooks)(?:\/|$)/.test(req.path)) {
       res.setHeader("Cache-Control", "private, no-store");
     }
     next();
@@ -159,6 +160,7 @@ export function createApp() {
   app.use("/api/admin", createAdminRouter());
   app.use("/api/product-images", createProductGalleryRouter());
   registerProductReviewRoutes(app, authenticated);
+  registerStudio(app, authenticated);
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
   app.get("/api/ready", (_req, res) => {
@@ -362,7 +364,7 @@ export function createApp() {
     const items = [];
     for (const item of body.items) {
       const product = byId.get(item.productId);
-      const priced = priceItem(item, product);
+      const priced = await priceDesignItem(item, product, req.customer, branch);
       if (product?.leadDays > 0) {
         const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
         const earliestDate = new Date(Date.parse(today) + product.leadDays * 86400000).toISOString().slice(0, 10);
@@ -385,8 +387,11 @@ export function createApp() {
       gst = { gstin: text(body.gst.gstin, 15).toUpperCase(), business: text(body.gst.business, 120), billingAddress: text(body.gst.billingAddress, 250) };
       if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gst.gstin)) throw new HttpError(400, "Enter a valid GSTIN.");
     }
+    await retainReferences(items, delivery.date);
+    const studioQuoteIds = items.filter(item => item.studio).map(item => item.studio.id);
     const reference = (testCod ? "CGT" : "CG") + randomBytes(8).toString("hex").toUpperCase();
     const order = await Order.create({ reference, customerPhone: req.customer, sender: { name: senderName, phone: req.customer }, idempotencyKey, items, branchId: branch._id,
+      ...(studioQuoteIds.length ? { studioQuoteIds } : {}),
       assignmentHistory: [{ from: null, to: branch._id, reason: radiusMode() ? "nearest_verified_branch_5km" : "pincode", at: new Date() }],
       address: { name: text(address.name, 80), phone: recipientPhone, line1: text(address.line1, 160), line2: text(address.line2 || "", 160, false), pincode, city: text(address.city, 60), ...(address.location ? { location: deliveryLocation(address.location) } : {}) },
       delivery, gst, subtotal, deliveryFee: area.deliveryFee, tax, amount, currency: "INR", paymentMethod: method, whatsappConsent: !testCod && address.whatsapp === true,

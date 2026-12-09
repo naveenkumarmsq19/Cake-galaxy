@@ -198,7 +198,7 @@ export default function ChatOrderFlow({onClose,onOrderPlaced}){
    {!hydrated&&<CakeLoader variant="dots" size="small" label="Preparing your bag…" />}
    {hydrated&&step!=="complete"&&<div className={styles.summary}><strong>Your bag</strong>{cart.length?cart.map(item=>{
      const product=catalog.find(p=>p.id===item.productId);
-     return <span key={item.id}>{product?.name||"Cake"} · {item.size} {product?.unit==="kg"?"kg":product?.unit||""} × {item.quantity}</span>;
+     return <span key={item.id}>{item.quoteId && "Custom · "}{product?.name||"Cake"}{item.designFlavour && " · " + item.designFlavour} · {item.size} {product?.unit==="kg"?"kg":product?.unit||""} × {item.quantity}</span>;
    }):<span>Your bag is empty. Return to chat to select a cake.</span>}</div>}
    {step==="pincode"&&<section>
      <p className={styles.bot}>Let’s arrange your cake delivery. First, what is your six-digit delivery pincode?</p>

@@ -215,3 +215,12 @@
 .admin-action-loader { width:100%; display:flex; justify-content:center; align-items:center; padding:5px 0 10px; }
 .admin-action-loader [data-cake-loader] { max-width:250px; }
 .admin-loading [data-cake-loader] { width:100%; }
+
+.studio-admin fieldset { border:0; padding:0; margin:0; min-width:0; }
+.studio-admin summary { cursor:pointer; font-weight:600; color:var(--forest); padding:8px 0; }
+.studio-admin pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24rem; overflow:auto; font-size:13px; }
+.studio-admin details + h2 { margin-top:22px; }
+.studio-rate { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; padding:12px 0; align-items:center; border-top:1px solid var(--line); }
+.studio-rate strong { text-transform:capitalize; }
+.studio-rate select, .studio-rate input[type="number"] { display:block; width:100%; min-width:0; }
+@media(max-width:740px) { .studio-rate { grid-template-columns:repeat(2,minmax(0,1fr)); } }

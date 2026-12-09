@@ -1,5 +1,5 @@
 import { availableDeliverySlots, isBookableDate } from "./deliverySchedule.js";
-import { unitPrice } from "@cake-galaxy/catalog";
+import { bagPrice, orderLine } from "./bagPricing.mjs";
 
 export const phoneValid=(phone)=>/^[6-9][0-9]{9}$/.test(String(phone||""));
 export const pinValid=(pin)=>/^[1-9][0-9]{5}$/.test(String(pin||""));
@@ -15,7 +15,7 @@ export function validateChatCart(cart,catalog){
    if(!product || !product.weights?.includes(Number(item.size)) || !Number.isInteger(item.quantity) || item.quantity<1 || item.quantity>20)throw Error("One of your cakes is no longer available. Please review your bag.");
    if(item.eggless && !product.eggless)throw Error(product.name+" is not available eggless. Please edit your bag.");
    if(product.photo&&!item.uploadId)throw Error("Please upload a photo before ordering "+product.name+".");
-   if(!Number.isSafeInteger(unitPrice(item,product))||unitPrice(item,product)<=0)throw Error("A cake price could not be confirmed. Please review your bag.");
+   if(!Number.isSafeInteger(bagPrice(item,product))||bagPrice(item,product)<=0)throw Error("A cake price could not be confirmed. Please review your bag.");
  }
  return true;
 }
@@ -31,7 +31,7 @@ export function calculateChatTotal({cart,catalog,deliveryFee,taxRate}){
  validateChatCart(cart,catalog);
  if(!Number.isSafeInteger(deliveryFee)||deliveryFee<0)throw Error("Delivery charges could not be confirmed.");
  if(typeof taxRate!=="number"||!Number.isFinite(taxRate)||taxRate<0||taxRate>30)throw Error("Checkout tax configuration could not be confirmed.");
- const subtotal=cart.reduce((sum,item)=>sum+unitPrice(item,catalog.find(p=>p.id===item.productId))*item.quantity,0);
+ const subtotal=cart.reduce((sum,item)=>sum+bagPrice(item,catalog.find(p=>p.id===item.productId))*item.quantity,0);
  if(!Number.isSafeInteger(subtotal)||subtotal<=0)throw Error("Cake prices could not be confirmed.");
  const tax=Math.round(subtotal*taxRate/100);
  return {subtotal,deliveryFee,tax,total:subtotal+deliveryFee+tax};
@@ -39,7 +39,7 @@ export function calculateChatTotal({cart,catalog,deliveryFee,taxRate}){
 export function makeChatOrderPayload({cart,sender,address,delivery,method,idempotencyKey}){
  if(!["cod","online","test_cod"].includes(method))throw Error("Choose an available payment method.");
  if(!/^[0-9a-f-]{36}$/i.test(idempotencyKey))throw Error("Invalid order attempt. Please retry.");
- return {items:cart.map(({productId,size,quantity,flavour,eggless,message,addons,uploadId})=>({productId,size,quantity,flavour,eggless,message,addons,uploadId})),sender,address,delivery,preferredMethod:method,gst:null,idempotencyKey};
+ return {items:cart.map(orderLine),sender,address,delivery,preferredMethod:method,gst:null,idempotencyKey};
 }
 
 
@@ -71,7 +71,7 @@ export function makeConfirmedChatReceipt({
  const items=cart.map(item=>{
    const product=catalog.find(p=>p.id===item.productId);
    return {
-     name:product.name, quantity:item.quantity, size:Number(item.size),
+     name:item.quoteId ? "Custom · " + product.name : product.name, quantity:item.quantity, size:Number(item.size),
      unit:product.unit==="kg"?"kg":product.unit==="pieces"?"pieces":"",
      eggless:item.eggless===true
    };

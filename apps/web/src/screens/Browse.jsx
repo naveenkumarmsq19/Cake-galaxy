@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { addons, designCakeTier, discountAmount, egglessSurcharge, images, money, regularUnitPrice, sizeLabel, unitPrice } from "@cake-galaxy/catalog";
+import { addons, discountAmount, egglessSurcharge, images, money, regularUnitPrice, sizeLabel, unitPrice } from "@cake-galaxy/catalog";
 import { Icon, useStore } from "../components/Storefront";
 import { ProductCard, SectionHeading } from "../components/Products";
 import PhoneVerification from "../components/PhoneVerification";
 import ProductGallery from "../components/ProductGallery";
 import ProductReviews from "../components/ProductReviews";
-import MapPinPicker from "../components/MapPinPicker";
 import { imageDelivery } from "../components/imageDelivery.mjs";
 import CakeLoader, { ButtonContent } from "../components/CakeLoader";
 import LoadingSkeleton, { LoadingPage } from "../components/LoadingSkeleton";
@@ -136,168 +135,5 @@ export function Product({ productId, legacy = false }) {
       <div className="section-heading"><div><h2 id="related-title">You may also like</h2><p>More cakes to make your celebration special.</p></div></div>
       <div className="products related-products">{related.map(item => <ProductCard key={item.id} product={item}/>)}</div>
     </section>}
-  </div>;
-}
-
-const designCakeTiers = [
-  { id: "basic", name: "Basic" },
-  { id: "standard", name: "Standard" },
-  { id: "premium", name: "Premium" }
-];
-
-export function Custom() {
-  const { session, api, pincode, catalog, catalogLoaded } = useStore();
-  const [tier, setTier] = useState("basic");
-  const [productId, setProductId] = useState("");
-  const [weightKg, setWeightKg] = useState(1);
-  const [file, setFile] = useState(null);
-  const [feedback, setFeedback] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [uploadStage, setUploadStage] = useState("");
-  const [customPhone, setCustomPhone] = useState("");
-  const [customLocation, setCustomLocation] = useState(null);
-
-  useEffect(() => {
-    if (session.authenticated && !customPhone) setCustomPhone(session.phone);
-  }, [session.phone, session.authenticated]);
-
-  const flavours = catalog
-    .filter((product) => designCakeTier(product) && product.weights?.some((size) => size >= 1))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const available = flavours.filter((product) => designCakeTier(product) === tier);
-  const selected = available.find((product) => product.id === productId);
-  const weights = selected?.weights?.filter((size) => size >= 1).sort((a, b) => a - b) || [];
-
-  function chooseTier(next) {
-    setTier(next);
-    setProductId("");
-    setWeightKg(1);
-    setFile(null);
-    setFeedback("");
-  }
-  function chooseFlavour(id) {
-    const product = flavours.find((cake) => cake.id === id);
-    const firstWeight = product?.weights?.filter((size) => size >= 1).sort((a, b) => a - b)[0];
-    setProductId(id);
-    setWeightKg(firstWeight || 1);
-    setFile(null);
-    setFeedback("");
-  }
-
-  async function submit(event) {
-    event.preventDefault();
-    if (busy) return;
-    setFeedback("");
-    if (!selected || !weights.includes(weightKg)) {
-      setFeedback("Choose a flavour and available cake weight first.");
-      return;
-    }
-    if (!file) {
-      setFeedback("Upload the sample design image you want us to follow.");
-      return;
-    }
-    if (!session.authenticated || session.phone !== customPhone) {
-      setFeedback("Verify your mobile number before sending your design request.");
-      return;
-    }
-    const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
-    setBusy(true);
-    try {
-      const coverage = customLocation ? await api("/delivery/location", { method: "POST", body: { pincode: data.customPincode, location: customLocation } }) : await api("/delivery?pincode=" + encodeURIComponent(data.customPincode));
-      if (coverage.locationRequired && !customLocation) throw new Error("Pin your delivery location before submitting.");
-      if (!coverage.available) throw new Error("Delivery is unavailable at this location.");
-      const formData = new FormData();
-      formData.append("reference", file);
-      setUploadStage("Uploading your design image…");
-      const uploaded = await api("/uploads", { method: "POST", formData });
-      setUploadStage("Submitting your design…");
-      const result = await api("/custom-requests", {
-        method: "POST",
-        body: { ...data, productId: selected.id, weightKg, customPhone, customLocation, uploadId: uploaded.id }
-      });
-      setFeedback("Request " + result.reference + " received. Our team will review the design and contact you with the final quote.");
-      form.reset();
-      setFile(null);
-      setProductId("");
-      setWeightKg(1);
-      setTier("basic");
-      setCustomLocation(null);
-    } catch (error) {
-      setFeedback(error.message);
-    } finally {
-      setBusy(false);
-      setUploadStage("");
-    }
-  }
-
-  return <div className="wrap page">
-    <div className="breadcrumb"><Link href="/">Home</Link><span>/</span>Design cake</div>
-    <div className="page-heading"><div><h1>Design your own cake</h1><p>Choose your flavour and cake weight, then upload the design you love.</p></div></div>
-    <div className="custom-layout">
-      <div className="custom-images">
-        <img src={images.floral} alt="Floral cake design inspiration"/>
-        <p className="subtle">Your reference image will guide our team. Custom decorations are reviewed before the final quote.</p>
-        {[["Floral inspiration", images.floral], ["Berry inspiration", images.custom], ["Rainbow inspiration", images.rainbow]].map(([name, src]) => <div className="sample-button" key={name}><img src={src} alt=""/>{name}</div>)}
-      </div>
-      <form className="panel" onSubmit={submit}>
-        <h2>1. Select your cake flavour</h2>
-        <p className="subtle">Choose the cake flavour category you like. Our bakery team will review your design and confirm the final price.</p>
-        <div className="option-row" role="group" aria-label="Flavour price category">
-          {designCakeTiers.map((option) => <label className="choice" key={option.id}>
-            <input type="radio" name="flavourTier" value={option.id} checked={tier === option.id} onChange={() => chooseTier(option.id)}/>
-            <span>{option.name} ({flavours.filter((cake) => designCakeTier(cake) === option.id).length})</span>
-          </label>)}
-        </div>
-        <div className="field">
-          <label htmlFor="design-flavour">Flavour</label>
-          <select id="design-flavour" value={productId} onChange={(event) => chooseFlavour(event.target.value)} disabled={!available.length} required>
-            <option value="">Select a {tier} flavour</option>
-            {available.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}
-          </select>
-          {catalogLoaded && !available.length && <p className="subtle">No {tier} flavours in the currently approved price list. Select another category or add approved flavours in Admin.</p>}
-          {!catalogLoaded && <LoadingSkeleton layout="rows" count={1} label="Loading available flavours…" />}
-        </div>
-        {selected && <>
-          <div className="field">
-            <label htmlFor="design-weight">Cake weight</label>
-            <select id="design-weight" value={weightKg} onChange={(event) => setWeightKg(Number(event.target.value))} required>
-              {weights.map((size) => <option key={size} value={size}>{size} kg</option>)}
-            </select>
-          </div>
-          <p className="subtle">Your final cake price will be provided by our team after reviewing the design, flavour and {weightKg} kg weight.</p>
-          <h2>2. Upload your sample design</h2>
-          <label className="upload-zone" htmlFor="design-file">Upload your reference cake image
-            <input key={selected.id} id="design-file" type="file" accept="image/jpeg,image/png" required
-              onChange={(event) => {
-                const chosen = event.target.files?.[0];
-                if (chosen && chosen.size > 10 * 1024 * 1024) {
-                  event.target.value = "";
-                  setFile(null);
-                  setFeedback("Choose a photo smaller than 10 MB.");
-                } else {
-                  setFile(chosen || null);
-                  setFeedback("");
-                }
-              }}/>
-            <small>JPG / PNG up to 10 MB. {file ? "Selected: " + file.name : "Select the design photo you want."}</small>
-          </label>
-          <h2>3. Celebration and contact details</h2>
-          <div className="field"><label htmlFor="occasion">Occasion</label><select id="occasion" name="occasion">{["Birthday", "Anniversary", "Wedding", "Baby shower", "Other"].map((value) => <option key={value}>{value}</option>)}</select></div>
-          <div className="field"><label htmlFor="notes">Design notes</label><textarea id="notes" name="notes" maxLength={2000} placeholder="Colours, theme, name and age"/></div>
-          <div className="field-row">
-            <div className="field"><label htmlFor="requiredDate">Required date</label><input id="requiredDate" name="requiredDate" type="date" required/></div>
-            <div className="field"><label htmlFor="customPincode">Delivery pincode</label><input id="customPincode" name="customPincode" defaultValue={pincode} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} required/></div>
-          </div>
-          <MapPinPicker value={customLocation} onChange={setCustomLocation}/>
-          <div className="field"><h3>Your contact number</h3>
-            {session.authenticated && session.phone === customPhone ? <p className="verified-badge">+91 {session.phone} · Verified</p> : <PhoneVerification phone={customPhone} onPhoneChange={setCustomPhone}/>}
-          </div>
-          <button className="button full" aria-busy={busy} disabled={busy}><ButtonContent busy={busy} pendingLabel="Sending your design…">Request a design & quote</ButtonContent></button>{busy && <CakeLoader variant="progress" size="small" label={uploadStage || "Submitting your design…"} />}
-          <p className="subtle">We confirm the design and final price before payment. Submitting this form does not place a paid order.</p>
-        </>}
-        <p className="form-message" role="status">{feedback}</p>
-      </form>
-    </div>
   </div>;
 }

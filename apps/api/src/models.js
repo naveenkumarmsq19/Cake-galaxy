@@ -93,6 +93,7 @@ const orderSchema = new mongoose.Schema({
   sender: mongoose.Schema.Types.Mixed,
   idempotencyKey: { type: String, required: true },
   items: [mongoose.Schema.Types.Mixed],
+  studioQuoteIds: { type: [String], default: undefined },
   address: mongoose.Schema.Types.Mixed,
   delivery: mongoose.Schema.Types.Mixed,
   gst: mongoose.Schema.Types.Mixed,
@@ -111,6 +112,8 @@ const orderSchema = new mongoose.Schema({
   notificationStatus: { type: String, default: "pending" },
   cancellation: mongoose.Schema.Types.Mixed
 }, options);
+// A single insert claims every custom quote, even for concurrent checkouts with different keys.
+orderSchema.index({ studioQuoteIds: 1 }, { unique: true, sparse: true });
 orderSchema.index({ customerPhone: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ razorpayOrderId: 1 }, { sparse: true });
 orderSchema.index({ razorpayPaymentId: 1 }, { unique: true, sparse: true });

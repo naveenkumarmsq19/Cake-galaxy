@@ -173,6 +173,7 @@ export const policies = {
         "heading": "4. How data is shared",
         "paragraphs": [
           "Only information needed to perform the service is made available to the assigned fulfillment branch or authorized staff. We may use infrastructure and service providers for hosting, storage and delivery of website traffic, OTP or WhatsApp messaging, payments and operations; the present codebase includes Cloudflare, Render, MongoDB, MSG91 and Razorpay integrations.",
+          "For automatic custom cake pricing, we send the reference photo and its cropped details to the configured AI service (Google Gemini or OpenAI). Our server calculates the price from the detected design features and bakery pricing rules.",
           "Providers handle information under their relevant terms and legal obligations. We do not sell customer contact or photo information to advertisers. Any applicable cross-border processing and service locations should be confirmed against the production providers before launch."
         ]
       },
@@ -186,6 +187,7 @@ export const policies = {
       {
         "heading": "6. How long information is kept",
         "paragraphs": [
+          "Automatic cake quotes last up to 30 minutes. We schedule unused reference photos for deletion after seven days. Checkout can extend storage until 31 days after the scheduled delivery date. The confirmed order retains the design details and price.",
           "OTP challenges are configured to expire after about 5 minutes. Customer session records expire after up to 30 days. Order, invoice, service, and uploaded-image records may be retained for fulfillment, customer support, audit and legal obligations; the specific business retention and deletion schedule must be approved before launch.",
           "Where law and operational obligations permit, verified customers may request access, correction or deletion of their information through the published privacy contact. Certain transaction or tax records may have to be kept even after an account request."
         ]

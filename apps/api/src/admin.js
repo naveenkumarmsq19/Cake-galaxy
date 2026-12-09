@@ -1,3 +1,4 @@
+import { registerStudioAdmin, checkReassignment } from "./studio/routes.js";
 import { Router } from "express";
 import { approvedWeightsKg } from "@cake-galaxy/catalog";
 import { rateLimit } from "express-rate-limit";
@@ -241,6 +242,7 @@ export function createAdminRouter() {
     const current = await Order.findOne({ reference }).lean();
     if (!current) throw new HttpError(404, "Order not found.");
     if (["delivered", "cancelled"].includes(current.status) || ["requested", "approved"].includes(current.cancellation?.status)) throw new HttpError(409, "Completed or cancellation-requested orders cannot be reassigned.");
+    await checkReassignment(current.items, target);
     if (String(current.branchId) === String(target._id)) throw new HttpError(409, "Order is already assigned to that branch.");
     const order = await Order.findOneAndUpdate({ _id: current._id, branchId: current.branchId, status: current.status, "cancellation.status": { $nin: ["requested", "approved"] } }, { $set: { branchId: target._id }, $push: { assignmentHistory: { from: current.branchId, to: target._id, by: req.admin._id, reason, at: new Date() } } }, { new: true });
     if (!order) throw new HttpError(409, "Order changed. Reload and try again.");
@@ -296,6 +298,7 @@ export function createAdminRouter() {
     bucket.openDownloadStream(upload.fileId).on("error", () => { if (!res.headersSent) res.status(404).end(); else res.destroy(); }).pipe(res);
   });
 
+  registerStudioAdmin(router, requireSuper, scoped);
   registerAdminGalleryRoutes(router, requireSuper);
   router.get("/categories", async (_req, res) => {
     res.json({ categories: await Category.find().sort({ active: -1, sortOrder: 1, name: 1 }).lean() });
