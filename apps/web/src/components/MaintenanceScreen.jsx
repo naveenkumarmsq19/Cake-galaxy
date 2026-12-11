@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import styles from "./MaintenanceScreen.module.css";
 
 // Hardcoded release switch: set true and rebuild to pause the customer storefront.
-// Fixed shared maintenance window, 11 hours 37 minutes from 06:46:29 IST.
+// Fixed shared maintenance window, 18 hours 37 minutes total, including the 7-hour extension.
 // Redeploy after reconnecting Cloudflare Pages Git integration; original deadline unchanged.
 export const MAINTENANCE_ENABLED = true;
 const START_AT = Date.parse("2026-12-11T06:46:29+05:30");
-const END_AT = Date.parse("2026-12-11T18:23:29+05:30");
+const END_AT = Date.parse("2026-12-12T01:23:29+05:30");
 export function useMaintenanceRemaining(initial = END_AT - START_AT) {
   const [remaining, setRemaining] = useState(initial);
   useEffect(() => {
@@ -28,7 +28,7 @@ function Countdown({ remaining }) {
     <div className={styles.digits} role="timer" aria-label={parts.map(([n, label]) => n + " " + label).join(", ")}>
       {parts.map(([n, label]) => <div className={styles.timeUnit} key={label}><strong>{twoDigits(n)}</strong><small>{label}</small></div>)}
     </div>
-    <small className={styles.reopen}>Expected reopening: 11 Dec · 6:23 PM IST</small>
+    <small className={styles.reopen}>Expected reopening: 12 Dec · 1:23 AM IST</small>
   </div>;
 }
 const contact = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
@@ -66,7 +66,7 @@ export function MaintenanceAdmin() {
     <div className="admin-card">
       <h2>Website maintenance</h2>
       <p>Customer storefront: <strong>{MAINTENANCE_ENABLED && remaining > 0 ? "Maintenance" : "Live"}</strong></p>
-      <p className="admin-muted">Maintenance is enabled until 11 Dec 2026, 6:23:29 PM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
+      <p className="admin-muted">Maintenance is enabled until 12 Dec 2026, 1:23:29 AM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
       {!whatsapp && <p role="status">WhatsApp contact not configured. Set NEXT_PUBLIC_SUPPORT_WHATSAPP to the verified customer ordering number (with country code) to show the WhatsApp ordering button.</p>}
       <p className="admin-muted">Customer screen preview:</p>
     </div>
