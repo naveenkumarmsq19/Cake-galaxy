@@ -8,8 +8,8 @@ import styles from "./MaintenanceScreen.module.css";
 export const MAINTENANCE_ENABLED = true;
 const START_AT = Date.parse("2026-12-11T06:46:29+05:30");
 const END_AT = Date.parse("2026-12-11T18:23:29+05:30");
-export function useMaintenanceRemaining() {
-  const [remaining, setRemaining] = useState(END_AT - START_AT);
+export function useMaintenanceRemaining(initial = END_AT - START_AT) {
+  const [remaining, setRemaining] = useState(initial);
   useEffect(() => {
     const tick = () => setRemaining(Math.max(0, END_AT - Date.now()));
     tick();
