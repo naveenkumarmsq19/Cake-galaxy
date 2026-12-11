@@ -5,6 +5,7 @@ import styles from "./MaintenanceScreen.module.css";
 
 // Hardcoded release switch: set true and rebuild to pause the customer storefront.
 // Fixed shared maintenance window, 11 hours 37 minutes from 06:46:29 IST.
+// Redeploy after reconnecting Cloudflare Pages Git integration; original deadline unchanged.
 export const MAINTENANCE_ENABLED = true;
 const START_AT = Date.parse("2026-12-11T06:46:29+05:30");
 const END_AT = Date.parse("2026-12-11T18:23:29+05:30");
