@@ -3,11 +3,8 @@
 import { useEffect, useState } from "react";
 import styles from "./MaintenanceScreen.module.css";
 
-// Hardcoded release switch: set true and rebuild to pause the customer storefront.
-// Fixed shared maintenance window, 7 hours from 19:40:47 IST.
-export const MAINTENANCE_ENABLED = true;
-const START_AT = Date.parse("2026-12-15T19:40:47+05:30");
-const END_AT = Date.parse("2026-12-16T02:40:47+05:30");
+import { MAINTENANCE_ENABLED, START_AT, END_AT, REOPEN_LABEL, scheduleAt } from "./maintenance-plan.mjs";
+export { MAINTENANCE_ENABLED };
 export function useMaintenanceRemaining(initial = END_AT - START_AT) {
   const [remaining, setRemaining] = useState(initial);
   useEffect(() => {
@@ -23,17 +20,32 @@ function Countdown({ remaining }) {
   const seconds = Math.ceil(remaining / 1000);
   const parts = [[Math.floor(seconds / 3600), "Hours"], [Math.floor(seconds / 60) % 60, "Minutes"], [seconds % 60, "Seconds"]];
   return <div className={styles.countdown}>
-    <span className={styles.countLabel}>{remaining > 0 ? "We will be live in" : "Maintenance window ended"}</span>
+    <span className={styles.countLabel}>{remaining > 0 ? "Expected reopening in" : "Maintenance window ended"}</span>
     <div className={styles.digits} role="timer" aria-label={parts.map(([n, label]) => n + " " + label).join(", ")}>
       {parts.map(([n, label]) => <div className={styles.timeUnit} key={label}><strong>{twoDigits(n)}</strong><small>{label}</small></div>)}
     </div>
-    <small className={styles.reopen}>Expected reopening: 16 Dec · 2:40 AM IST</small>
+    <small className={styles.reopen}>Expected reopening: {REOPEN_LABEL}</small>
   </div>;
 }
 const contact = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
 const whatsapp = /^91[6-9]\d{9}$/.test(contact)
   ? "https://wa.me/" + contact + "?text=" + encodeURIComponent("Hi Cake Galaxy! I'd like to enquire about a cake order.")
   : "";
+
+function QualityTimeline({ remaining }) {
+  const plan = scheduleAt(END_AT - remaining);
+  return <section className={styles.qa} aria-label="Planned testing schedule">
+    <div className={styles.qaHead}><strong>Testing &amp; deployment schedule</strong><b>{plan.percent}%</b></div>
+    <progress className={styles.qaProgress} max="100" value={plan.percent} aria-label="Elapsed maintenance time"/>
+    <small>{plan.complete ? "Scheduled maintenance window completed." : "12-hour planned maintenance window"} · Time elapsed, not test pass rate.</small>
+    {plan.stages.map(stage => <details key={stage.name} className={styles.qaStage}>
+      <summary><span>{stage.name}<small>{stage.minutes} min · {stage.tasks.length} checks</small></span><span className={styles.qaState} data-state={stage.status}>{stage.status}</span></summary>
+      <progress className={styles.qaProgress} max="1" value={stage.fraction} aria-label={stage.name + " planned time elapsed"}/>
+      <ul>{stage.tasks.map(task => <li key={task}>{task}</li>)}</ul>
+    </details>)}
+    <small>Schedule estimates only. Individual test results require verification.</small>
+  </section>;
+}
 
 export function MaintenanceScreen({ preview = false }) {
   const remaining = useMaintenanceRemaining();
@@ -48,6 +60,7 @@ export function MaintenanceScreen({ preview = false }) {
         {preview ? <h2 className={styles.heading}>Something sweet is baking.</h2> : <h1 className={styles.heading}>Something sweet is baking.</h1>}
         <p>We're making your online cake ordering experience even better. Our website is taking a short break, but the celebrations don't have to.</p>
         <Countdown remaining={remaining}/>
+        <QualityTimeline remaining={remaining}/>
         {whatsapp ? <a className={styles.action} href={whatsapp} target="_blank" rel="noopener noreferrer">Order via WhatsApp <span aria-hidden="true">↗</span></a> : <p className={styles.contactNote}>For cake orders, please visit your nearest Cake Galaxy store.</p>}
         <small className={styles.thanks}>Thank you for your patience. See you soon!</small>
       </div>
@@ -65,8 +78,9 @@ export function MaintenanceAdmin() {
     <div className="admin-card">
       <h2>Website maintenance</h2>
       <p>Customer storefront: <strong>{MAINTENANCE_ENABLED && remaining > 0 ? "Maintenance" : "Live"}</strong></p>
-      <p className="admin-muted">Maintenance is enabled until 16 Dec 2026, 2:40:47 AM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
+      <p className="admin-muted">Maintenance is enabled until 16 Dec 2026, 4:16:13 PM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
       {!whatsapp && <p role="status">WhatsApp contact not configured. Set NEXT_PUBLIC_SUPPORT_WHATSAPP to the verified customer ordering number (with country code) to show the WhatsApp ordering button.</p>}
+      <p className="admin-muted">Previous release checks (commit ca2375b, run 49559715494): automated functional/build, static export, SEO and delivery-radius unit checks passed; dependency vulnerability inventory failed. Current release and manual tests are not verified. Scheduled time does not establish a pass.</p>
       <p className="admin-muted">Customer screen preview:</p>
     </div>
     <MaintenanceScreen preview/>
