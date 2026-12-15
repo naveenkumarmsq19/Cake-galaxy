@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import styles from "./MaintenanceScreen.module.css";
 
 // Hardcoded release switch: set true and rebuild to pause the customer storefront.
-// Fixed shared maintenance window, 12 hours from 07:24:13 IST.
+// Fixed shared maintenance window, 7 hours from 19:40:47 IST.
 export const MAINTENANCE_ENABLED = true;
-const START_AT = Date.parse("2026-12-15T07:24:13+05:30");
-const END_AT = Date.parse("2026-12-15T19:24:13+05:30");
+const START_AT = Date.parse("2026-12-15T19:40:47+05:30");
+const END_AT = Date.parse("2026-12-16T02:40:47+05:30");
 export function useMaintenanceRemaining(initial = END_AT - START_AT) {
   const [remaining, setRemaining] = useState(initial);
   useEffect(() => {
@@ -27,7 +27,7 @@ function Countdown({ remaining }) {
     <div className={styles.digits} role="timer" aria-label={parts.map(([n, label]) => n + " " + label).join(", ")}>
       {parts.map(([n, label]) => <div className={styles.timeUnit} key={label}><strong>{twoDigits(n)}</strong><small>{label}</small></div>)}
     </div>
-    <small className={styles.reopen}>Expected reopening: 15 Dec · 7:24 PM IST</small>
+    <small className={styles.reopen}>Expected reopening: 16 Dec · 2:40 AM IST</small>
   </div>;
 }
 const contact = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
@@ -65,7 +65,7 @@ export function MaintenanceAdmin() {
     <div className="admin-card">
       <h2>Website maintenance</h2>
       <p>Customer storefront: <strong>{MAINTENANCE_ENABLED && remaining > 0 ? "Maintenance" : "Live"}</strong></p>
-      <p className="admin-muted">Maintenance is enabled until 15 Dec 2026, 7:24:13 PM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
+      <p className="admin-muted">Maintenance is enabled until 16 Dec 2026, 2:40:47 AM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
       {!whatsapp && <p role="status">WhatsApp contact not configured. Set NEXT_PUBLIC_SUPPORT_WHATSAPP to the verified customer ordering number (with country code) to show the WhatsApp ordering button.</p>}
       <p className="admin-muted">Customer screen preview:</p>
     </div>
