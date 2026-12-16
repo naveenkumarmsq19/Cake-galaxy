@@ -5,7 +5,7 @@ import styles from "./MaintenanceScreen.module.css";
 
 import { MAINTENANCE_ENABLED, START_AT, END_AT, REOPEN_LABEL, scheduleAt } from "./maintenance-plan.mjs";
 export { MAINTENANCE_ENABLED };
-export function useMaintenanceRemaining(initial = END_AT - START_AT) {
+export function useMaintenanceRemaining(initial = 13 * 60 * 60 * 1000) {
   const [remaining, setRemaining] = useState(initial);
   useEffect(() => {
     const tick = () => setRemaining(Math.max(0, END_AT - Date.now()));
@@ -35,6 +35,7 @@ const whatsapp = /^91[6-9]\d{9}$/.test(contact)
 function QualityTimeline({ remaining }) {
   const plan = scheduleAt(END_AT - remaining);
   return <section className={styles.qa} aria-label="Planned testing schedule">
+    <div role="status" style={{width:"100%",border:"1px solid #e4c3bd",borderRadius:12,padding:12,background:"#fff1ee",color:"#8b3026",fontSize:13}}><strong>Dependency security audit failed</strong><p style={{fontSize:12,margin:"4px 0",color:"#8b3026"}}>{plan.remediation ? "Security remediation window — " + Math.ceil(plan.remediationRemaining / 60000) + " minutes remaining. Testing restarts after this scheduled window." : "Scheduled remediation window elapsed. Verification of the fix is pending; the testing schedule has restarted."}</p></div>
     <div className={styles.qaHead}><strong>Testing &amp; deployment schedule</strong><b>{plan.percent}%</b></div>
     <progress className={styles.qaProgress} max="100" value={plan.percent} aria-label="Elapsed maintenance time"/>
     <small>{plan.complete ? "Scheduled maintenance window completed." : "12-hour planned maintenance window"} · Time elapsed, not test pass rate.</small>
@@ -78,9 +79,9 @@ export function MaintenanceAdmin() {
     <div className="admin-card">
       <h2>Website maintenance</h2>
       <p>Customer storefront: <strong>{MAINTENANCE_ENABLED && remaining > 0 ? "Maintenance" : "Live"}</strong></p>
-      <p className="admin-muted">Maintenance is enabled until 16 Dec 2026, 4:16:13 PM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
+      <p className="admin-muted">Maintenance is enabled until 17 Dec 2026, 3:35:50 AM IST. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in MaintenanceScreen.jsx and rebuild to disable early.</p>
       {!whatsapp && <p role="status">WhatsApp contact not configured. Set NEXT_PUBLIC_SUPPORT_WHATSAPP to the verified customer ordering number (with country code) to show the WhatsApp ordering button.</p>}
-      <p className="admin-muted">Previous release checks (commit ca2375b, run 49559715494): automated functional/build, static export, SEO and delivery-radius unit checks passed; dependency vulnerability inventory failed. Current release and manual tests are not verified. Scheduled time does not establish a pass.</p>
+      <p className="admin-muted">Previous release checks (commit f299859, run 49666991799): automated functional/build, static export, SEO and delivery-radius unit checks passed; dependency vulnerability inventory failed (2 critical, 1 moderate). The one-hour remediation window is scheduled, not a confirmed fix. Current release and manual tests are not verified. Scheduled time does not establish a pass.</p>
       <p className="admin-muted">Customer screen preview:</p>
     </div>
     <MaintenanceScreen preview/>
