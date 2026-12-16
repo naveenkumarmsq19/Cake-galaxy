@@ -1,8 +1,10 @@
 // Shared timed maintenance schedule. Elapsed slots are not verified test results.
 export const MAINTENANCE_ENABLED = true;
-export const START_AT = Date.parse("2026-12-16T04:16:13+05:30");
+export const REMEDIATION_START_AT = Date.parse("2026-12-16T14:35:50+05:30");
+export const START_AT = REMEDIATION_START_AT + 60 * 60 * 1000;
+export const REMEDIATION_MINUTES = 60;
 export const END_AT = START_AT + 12 * 60 * 60 * 1000;
-export const REOPEN_LABEL = "16 Dec · 4:16 PM IST";
+export const REOPEN_LABEL = "17 Dec · 3:35 AM IST";
 export const PLAN = [
   [
     "Pre-deployment checks",
@@ -173,15 +175,17 @@ export const PLAN = [
 ];
 export const TOTAL_MINUTES = PLAN.reduce((sum, stage) => sum + stage[1], 0);
 export function scheduleAt(now) {
+  const remediation = now < START_AT;
+  const remediationRemaining = Math.max(0, Math.min(START_AT - REMEDIATION_START_AT, START_AT - now));
   const elapsed = Math.max(0, Math.min(TOTAL_MINUTES, (now - START_AT) / 60000));
   let start = 0;
   const stages = PLAN.map(([name, minutes, tasks]) => {
     const end = start + minutes;
     const fraction = Math.max(0, Math.min(1, (elapsed - start) / minutes));
-    const status = elapsed >= end ? "Window elapsed" : elapsed >= start ? "Current window" : "Scheduled";
+    const status = remediation ? "Scheduled" : elapsed >= end ? "Window elapsed" : elapsed >= start ? "Current window" : "Scheduled";
     const result = { name, minutes, tasks, status, fraction, start, end };
     start = end;
     return result;
   });
-  return { elapsed, percent: Math.floor(elapsed / TOTAL_MINUTES * 100), stages, complete: elapsed >= TOTAL_MINUTES };
+  return { remediation, remediationRemaining, elapsed, percent: Math.floor(elapsed / TOTAL_MINUTES * 100), stages, complete: elapsed >= TOTAL_MINUTES };
 }
