@@ -1,14 +1,15 @@
 // Shared timed maintenance schedule. Elapsed slots are not verified test results.
 export const MAINTENANCE_ENABLED = true;
-export const REMEDIATION_START_AT = Date.parse("2026-12-16T14:35:50+05:30");
-export const START_AT = REMEDIATION_START_AT + 60 * 60 * 1000;
-export const REMEDIATION_MINUTES = 60;
-export const END_AT = START_AT + 12 * 60 * 60 * 1000;
-export const REOPEN_LABEL = "17 Dec · 3:35 AM IST";
+export const START_AT = Date.parse("2026-12-17T03:16:00+05:30");
+export const WINDOW_HOURS = 24;
+export const END_AT = START_AT + WINDOW_HOURS * 60 * 60 * 1000;
+export const REOPEN_LABEL = "18 Dec · 3:16 AM IST";
+export const VERIFICATION_TITLE = "Payment gateway & delivery verification pending";
+export const VERIFICATION_MESSAGE = "Extended maintenance for payment confirmation, gateway callbacks, delivery radius and branch allocation checks. Production results are not yet verified.";
 export const PLAN = [
   [
     "Pre-deployment checks",
-    30,
+    45,
     [
       "Latest GitHub code verification",
       "Code review & merge conflicts",
@@ -21,7 +22,7 @@ export const PLAN = [
   ],
   [
     "Build & code testing",
-    45,
+    90,
     [
       "Dependency installation",
       "Syntax & compilation",
@@ -35,7 +36,7 @@ export const PLAN = [
   ],
   [
     "UI/UX & compatibility",
-    60,
+    90,
     [
       "Desktop responsive testing",
       "Mobile responsive testing",
@@ -49,7 +50,7 @@ export const PLAN = [
   ],
   [
     "Customer & product testing",
-    45,
+    75,
     [
       "Customer registration & login",
       "WhatsApp OTP verification",
@@ -62,7 +63,7 @@ export const PLAN = [
   ],
   [
     "Custom cake — AI testing",
-    120,
+    180,
     [
       "Reference image upload",
       "AI image recognition & analysis",
@@ -79,7 +80,7 @@ export const PLAN = [
   ],
   [
     "Delivery testing",
-    90,
+    300,
     [
       "Delivery pincode validation",
       "Customer location & map pin accuracy",
@@ -96,7 +97,7 @@ export const PLAN = [
   ],
   [
     "Checkout & payment testing",
-    75,
+    300,
     [
       "Checkout functionality",
       "Razorpay payment success",
@@ -112,7 +113,7 @@ export const PLAN = [
   ],
   [
     "Admin panel testing",
-    60,
+    90,
     [
       "Super Admin login",
       "Branch Manager login & permissions",
@@ -128,7 +129,7 @@ export const PLAN = [
   ],
   [
     "Security & performance testing",
-    90,
+    120,
     [
       "Authentication & authorization",
       "Unauthorized API access prevention",
@@ -144,7 +145,7 @@ export const PLAN = [
   ],
   [
     "Production deployment",
-    45,
+    60,
     [
       "GitHub main branch merge",
       "CI/CD pipeline verification",
@@ -159,7 +160,7 @@ export const PLAN = [
   ],
   [
     "Post-deployment testing",
-    60,
+    90,
     [
       "Live website accessibility",
       "Live API health",
@@ -175,17 +176,15 @@ export const PLAN = [
 ];
 export const TOTAL_MINUTES = PLAN.reduce((sum, stage) => sum + stage[1], 0);
 export function scheduleAt(now) {
-  const remediation = now < START_AT;
-  const remediationRemaining = Math.max(0, Math.min(START_AT - REMEDIATION_START_AT, START_AT - now));
   const elapsed = Math.max(0, Math.min(TOTAL_MINUTES, (now - START_AT) / 60000));
   let start = 0;
   const stages = PLAN.map(([name, minutes, tasks]) => {
     const end = start + minutes;
     const fraction = Math.max(0, Math.min(1, (elapsed - start) / minutes));
-    const status = remediation ? "Scheduled" : elapsed >= end ? "Window elapsed" : elapsed >= start ? "Current window" : "Scheduled";
+    const status = now < START_AT ? "Scheduled" : elapsed >= end ? "Window elapsed" : elapsed >= start ? "Current window" : "Scheduled";
     const result = { name, minutes, tasks, status, fraction, start, end };
     start = end;
     return result;
   });
-  return { remediation, remediationRemaining, elapsed, percent: Math.floor(elapsed / TOTAL_MINUTES * 100), stages, complete: elapsed >= TOTAL_MINUTES };
+  return { elapsed, percent: Math.floor(elapsed / TOTAL_MINUTES * 100), stages, complete: elapsed >= TOTAL_MINUTES };
 }
