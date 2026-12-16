@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REMEDIATION_START_AT, START_AT, END_AT, PLAN, TOTAL_MINUTES, scheduleAt } from "../src/components/maintenance-plan.mjs";
+import { START_AT, END_AT, PLAN, TOTAL_MINUTES, scheduleAt } from "../src/components/maintenance-plan.mjs";
 import { onRequest as webMiddleware } from "../functions/_middleware.js";
 import { onRequest as rootMiddleware } from "../../../functions/_middleware.js";
 
-test("maintenance plan has a 12-hour window and all 100 checklist items", () => {
-  assert.equal(TOTAL_MINUTES, 720);
-  assert.equal(END_AT - START_AT, 12 * 60 * 60 * 1000);
+test("maintenance plan has a 24-hour window and all 100 checklist items", () => {
+  assert.equal(TOTAL_MINUTES, 1440);
+  assert.equal(END_AT - START_AT, 24 * 60 * 60 * 1000);
   assert.equal(PLAN.reduce((sum, stage) => sum + stage[2].length, 0), 100);
   assert.equal(scheduleAt(START_AT).percent, 0);
-  const middle = scheduleAt(START_AT + 180 * 60000);
+  const middle = scheduleAt(START_AT + 360 * 60000);
   assert.equal(middle.percent, 25);
   assert.equal(middle.stages[3].status, "Window elapsed");
   assert.equal(middle.stages[4].status, "Current window");
@@ -50,29 +50,27 @@ test("both Pages middleware copies display honest timed progress and reopen at e
   }
 });
 
-test("one-hour remediation pauses all QA stages and restarts the schedule at zero", async () => {
-  assert.equal(START_AT - REMEDIATION_START_AT, 60 * 60000);
-  const fixing = scheduleAt(REMEDIATION_START_AT + 15 * 60000);
-  assert.equal(fixing.remediation, true);
-  assert.equal(fixing.remediationRemaining, 45 * 60000);
-  assert.equal(fixing.percent, 0);
-  assert.ok(fixing.stages.every(stage => stage.status === "Scheduled"));
-  const restarted = scheduleAt(START_AT);
-  assert.equal(restarted.remediation, false);
-  assert.equal(restarted.percent, 0);
-  assert.equal(restarted.stages[0].status, "Current window");
+test("extended payment and delivery verification receives five hours each without fabricated results", async () => {
+  const delivery = PLAN.find(stage => stage[0] === "Delivery testing");
+  const checkout = PLAN.find(stage => stage[0] === "Checkout & payment testing");
+  assert.equal(delivery[1], 300);
+  assert.equal(checkout[1], 300);
   const originalNow = Date.now;
   try {
-    Date.now = () => REMEDIATION_START_AT + 15 * 60000;
+    Date.now = () => START_AT;
     for (const middleware of [webMiddleware, rootMiddleware]) {
       const response = await middleware({
         request: new Request("https://cakegalaxy.in/"),
         env: {}, next: async () => new Response("normal storefront")
       });
       assert.equal(response.status, 503);
+      assert.equal(response.headers.get("Retry-After"), "86400");
       const html = await response.text();
-      assert.match(html, /Dependency security audit failed/);
-      assert.match(html, /45 minutes remaining/);
+      assert.match(html, /Payment gateway &amp; delivery verification pending/);
+      assert.match(html, /Production results are not yet verified/);
+      assert.match(html, /24-hour planned maintenance window/);
+      assert.match(html, /id="h">24/);
+      assert.match(html, /Math.min\(1440,/);
     }
   } finally { Date.now = originalNow; }
 });
