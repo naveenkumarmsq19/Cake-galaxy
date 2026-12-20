@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import styles from "./MaintenanceScreen.module.css";
 
-import { MAINTENANCE_ENABLED, START_AT, END_AT, REOPEN_LABEL, WINDOW_HOURS, VERIFICATION_TITLE, VERIFICATION_MESSAGE, scheduleAt } from "./maintenance-plan.mjs";
+import { MAINTENANCE_ENABLED, START_AT, END_AT, REOPEN_LABEL, WINDOW_HOURS, TOTAL_CHECKS, VERIFICATION_TITLE, VERIFICATION_MESSAGE, scheduleAt } from "./maintenance-plan.mjs";
 export { MAINTENANCE_ENABLED };
 export function useMaintenanceRemaining(initial = END_AT - START_AT) {
   const [remaining, setRemaining] = useState(initial);
@@ -38,7 +38,7 @@ function QualityTimeline({ remaining }) {
     <div role="status" style={{width:"100%",border:"1px solid #e7d7ad",borderRadius:12,padding:12,background:"#fff8e8",color:"#72521b",fontSize:13}}><strong>{VERIFICATION_TITLE}</strong><p style={{fontSize:12,margin:"4px 0",color:"#72521b"}}>{VERIFICATION_MESSAGE}</p></div>
     <div className={styles.qaHead}><strong>Testing &amp; deployment schedule</strong><b>{plan.percent}%</b></div>
     <progress className={styles.qaProgress} max="100" value={plan.percent} aria-label="Elapsed maintenance time"/>
-    <small>{plan.complete ? "Scheduled maintenance window completed." : `${WINDOW_HOURS}-hour planned maintenance window`} · Time elapsed, not test pass rate.</small>
+    <small>{plan.complete ? "Scheduled maintenance window completed." : `${WINDOW_HOURS}-hour planned maintenance window`} · {TOTAL_CHECKS} planned checks · Time elapsed, not test pass rate.</small>
     {plan.stages.map(stage => <details key={stage.name} className={styles.qaStage}>
       <summary><span>{stage.name}<small>{stage.minutes} min · {stage.tasks.length} checks</small></span><span className={styles.qaState} data-state={stage.status}>{stage.status}</span></summary>
       <progress className={styles.qaProgress} max="1" value={stage.fraction} aria-label={stage.name + " planned time elapsed"}/>
@@ -81,7 +81,7 @@ export function MaintenanceAdmin() {
       <p>Customer storefront: <strong>{MAINTENANCE_ENABLED && remaining > 0 ? "Maintenance" : "Live"}</strong></p>
       <p className="admin-muted">Maintenance is enabled until {REOPEN_LABEL}. The customer storefront automatically returns after the deadline. Admin routes remain accessible. Change MAINTENANCE_ENABLED in maintenance-plan.mjs and rebuild to disable early.</p>
       {!whatsapp && <p role="status">WhatsApp contact not configured. Set NEXT_PUBLIC_SUPPORT_WHATSAPP to the verified customer ordering number (with country code) to show the WhatsApp ordering button.</p>}
-      <p className="admin-muted">Previous release checks (commit f2ff2aa, run 49760191995): automated functional/build, static export, SEO and delivery-radius unit checks passed; dependency vulnerability inventory failed. Payment gateway and end-to-end delivery checks are still pending verification. Scheduled time does not establish a pass.</p>
+      <p className="admin-muted">Previous release checks (commit 66fd246, run 49912912139): automated functional/build, static export, SEO and delivery-radius unit checks passed; dependency vulnerability inventory failed. Framework upgrade compatibility, payment gateway and end-to-end delivery checks are still pending verification. Scheduled time does not establish a pass.</p>
       <p className="admin-muted">Customer screen preview:</p>
     </div>
     <MaintenanceScreen preview/>
