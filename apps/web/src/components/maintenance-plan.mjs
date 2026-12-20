@@ -1,15 +1,15 @@
 // Shared timed maintenance schedule. Elapsed slots are not verified test results.
 export const MAINTENANCE_ENABLED = true;
-export const START_AT = Date.parse("2026-12-17T03:16:00+05:30");
-export const WINDOW_HOURS = 24;
+export const START_AT = Date.parse("2026-12-20T09:35:00+05:30");
+export const WINDOW_HOURS = 25;
 export const END_AT = START_AT + WINDOW_HOURS * 60 * 60 * 1000;
-export const REOPEN_LABEL = "18 Dec · 3:16 AM IST";
-export const VERIFICATION_TITLE = "Payment gateway & delivery verification pending";
-export const VERIFICATION_MESSAGE = "Extended maintenance for payment confirmation, gateway callbacks, delivery radius and branch allocation checks. Production results are not yet verified.";
+export const REOPEN_LABEL = "21 Dec · 10:35 AM IST";
+export const VERIFICATION_TITLE = "Framework compatibility & system verification pending";
+export const VERIFICATION_MESSAGE = "Scheduled checks cover framework compatibility, dependency security, Cloudflare, payment, delivery, and custom cake AI. Production results are not yet verified.";
 export const PLAN = [
   [
     "Pre-deployment checks",
-    45,
+    60,
     [
       "Latest GitHub code verification",
       "Code review & merge conflicts",
@@ -22,7 +22,7 @@ export const PLAN = [
   ],
   [
     "Build & code testing",
-    90,
+    150,
     [
       "Dependency installation",
       "Syntax & compilation",
@@ -31,7 +31,17 @@ export const PLAN = [
       "Integration testing",
       "API endpoint testing",
       "Cloudflare static export",
-      "SEO build verification"
+      "SEO build verification",
+      "React component rendering compatibility",
+      "React hooks and state regression",
+      "React DOM client hydration compatibility",
+      "React peer-dependency version alignment",
+      "React strict-mode lifecycle compatibility",
+      "Next.js stable target version verification",
+      "Next.js configuration and static export compatibility",
+      "App Router navigation and dynamic route parameters",
+      "Turbopack production compilation compatibility",
+      "Next.js metadata and manifest compatibility"
     ]
   ],
   [
@@ -50,7 +60,7 @@ export const PLAN = [
   ],
   [
     "Customer & product testing",
-    75,
+    90,
     [
       "Customer registration & login",
       "WhatsApp OTP verification",
@@ -75,12 +85,15 @@ export const PLAN = [
       "Final quotation generation",
       "Invalid image handling",
       "AI API response time & errors",
-      "Repeated image pricing consistency"
+      "Repeated image pricing consistency",
+      "Reference image format and size limits",
+      "AI timeout recovery and safe retry",
+      "Custom cake quotation to checkout consistency"
     ]
   ],
   [
     "Delivery testing",
-    300,
+    180,
     [
       "Delivery pincode validation",
       "Customer location & map pin accuracy",
@@ -92,12 +105,15 @@ export const PLAN = [
       "Inactive branch validation",
       "Delivery date & time slots",
       "Delivery address verification",
-      "Dispatch & delivery status updates"
+      "Dispatch & delivery status updates",
+      "Exact 5 km boundary validation",
+      "GPS permission denial and fallback handling",
+      "Delivery charge and branch assignment consistency"
     ]
   ],
   [
     "Checkout & payment testing",
-    300,
+    180,
     [
       "Checkout functionality",
       "Razorpay payment success",
@@ -108,12 +124,15 @@ export const PLAN = [
       "Order tracking",
       "Order cancellation",
       "Refund processing",
-      "WhatsApp order notifications"
+      "WhatsApp order notifications",
+      "Payment signature and callback validation",
+      "Payment cancellation and timeout recovery",
+      "Payment-to-order reconciliation"
     ]
   ],
   [
     "Admin panel testing",
-    90,
+    120,
     [
       "Super Admin login",
       "Branch Manager login & permissions",
@@ -129,7 +148,7 @@ export const PLAN = [
   ],
   [
     "Security & performance testing",
-    120,
+    210,
     [
       "Authentication & authorization",
       "Unauthorized API access prevention",
@@ -140,12 +159,19 @@ export const PLAN = [
       "Website loading speed",
       "Image optimization",
       "Database response time",
-      "SEO, sitemap & robots.txt"
+      "SEO, sitemap & robots.txt",
+      "Lockfile reproducibility and transitive dependency audit",
+      "Next.js and React security patch verification",
+      "MongoDB driver and dependency vulnerability review",
+      "Session cookie and cache isolation validation",
+      "Core Web Vitals baseline comparison",
+      "Client JavaScript bundle size comparison",
+      "Slow-network and repeated-session regression"
     ]
   ],
   [
     "Production deployment",
-    60,
+    90,
     [
       "GitHub main branch merge",
       "CI/CD pipeline verification",
@@ -155,12 +181,16 @@ export const PLAN = [
       "Domain & SSL",
       "Latest production commit",
       "Cache verification",
-      "Rollback version readiness"
+      "Rollback version readiness",
+      "Cloudflare preview deployment verification",
+      "Cloudflare Functions runtime and route compatibility",
+      "Cloudflare build output directory validation",
+      "Cloudflare rollback and release commit verification"
     ]
   ],
   [
     "Post-deployment testing",
-    90,
+    150,
     [
       "Live website accessibility",
       "Live API health",
@@ -175,6 +205,7 @@ export const PLAN = [
   ]
 ];
 export const TOTAL_MINUTES = PLAN.reduce((sum, stage) => sum + stage[1], 0);
+export const TOTAL_CHECKS = PLAN.reduce((sum, stage) => sum + stage[2].length, 0);
 export function scheduleAt(now) {
   const elapsed = Math.max(0, Math.min(TOTAL_MINUTES, (now - START_AT) / 60000));
   let start = 0;
