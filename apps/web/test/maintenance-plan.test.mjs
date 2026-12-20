@@ -4,15 +4,15 @@ import { START_AT, END_AT, PLAN, TOTAL_MINUTES, scheduleAt } from "../src/compon
 import { onRequest as webMiddleware } from "../functions/_middleware.js";
 import { onRequest as rootMiddleware } from "../../../functions/_middleware.js";
 
-test("maintenance plan has a 24-hour window and all 100 checklist items", () => {
-  assert.equal(TOTAL_MINUTES, 1440);
-  assert.equal(END_AT - START_AT, 24 * 60 * 60 * 1000);
-  assert.equal(PLAN.reduce((sum, stage) => sum + stage[2].length, 0), 100);
+test("maintenance plan has a 25-hour window and all 130 checklist items", () => {
+  assert.equal(TOTAL_MINUTES, 1500);
+  assert.equal(END_AT - START_AT, 25 * 60 * 60 * 1000);
+  assert.equal(PLAN.reduce((sum, stage) => sum + stage[2].length, 0), 130);
   assert.equal(scheduleAt(START_AT).percent, 0);
-  const middle = scheduleAt(START_AT + 360 * 60000);
+  const middle = scheduleAt(START_AT + 375 * 60000);
   assert.equal(middle.percent, 25);
-  assert.equal(middle.stages[3].status, "Window elapsed");
-  assert.equal(middle.stages[4].status, "Current window");
+  assert.equal(middle.stages[2].status, "Window elapsed");
+  assert.equal(middle.stages[3].status, "Current window");
   assert.equal(scheduleAt(END_AT).percent, 100);
   assert.ok(scheduleAt(END_AT).stages.every(stage => stage.status === "Window elapsed"));
   assert.ok(scheduleAt(END_AT).complete);
@@ -50,11 +50,11 @@ test("both Pages middleware copies display honest timed progress and reopen at e
   }
 });
 
-test("extended payment and delivery verification receives five hours each without fabricated results", async () => {
+test("expanded framework, payment and delivery checks without fabricated results", async () => {
   const delivery = PLAN.find(stage => stage[0] === "Delivery testing");
   const checkout = PLAN.find(stage => stage[0] === "Checkout & payment testing");
-  assert.equal(delivery[1], 300);
-  assert.equal(checkout[1], 300);
+  assert.equal(delivery[1], 180);
+  assert.equal(checkout[1], 180);
   const originalNow = Date.now;
   try {
     Date.now = () => START_AT;
@@ -64,13 +64,18 @@ test("extended payment and delivery verification receives five hours each withou
         env: {}, next: async () => new Response("normal storefront")
       });
       assert.equal(response.status, 503);
-      assert.equal(response.headers.get("Retry-After"), "86400");
+      assert.equal(response.headers.get("Retry-After"), "90000");
       const html = await response.text();
-      assert.match(html, /Payment gateway &amp; delivery verification pending/);
+      assert.match(html, /Framework compatibility &amp; system verification pending/);
       assert.match(html, /Production results are not yet verified/);
-      assert.match(html, /24-hour planned maintenance window/);
-      assert.match(html, /id="h">24/);
-      assert.match(html, /Math.min\(1440,/);
+      assert.match(html, /25-hour planned maintenance window/);
+      assert.match(html, /130 planned checks/);
+      assert.match(html, /React DOM client hydration compatibility/);
+      assert.match(html, /Payment-to-order reconciliation/);
+      assert.match(html, /Exact 5 km boundary validation/);
+      assert.match(html, /Custom cake quotation to checkout consistency/);
+      assert.match(html, /id="h">25/);
+      assert.match(html, /Math.min\(1500,/);
     }
   } finally { Date.now = originalNow; }
 });
