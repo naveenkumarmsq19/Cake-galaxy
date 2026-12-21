@@ -1,9 +1,10 @@
 // Shared timed maintenance schedule. Elapsed slots are not verified test results.
 export const MAINTENANCE_ENABLED = true;
 export const START_AT = Date.parse("2026-12-20T09:35:00+05:30");
-export const WINDOW_HOURS = 25;
-export const END_AT = START_AT + WINDOW_HOURS * 60 * 60 * 1000;
-export const REOPEN_LABEL = "21 Dec · 10:35 AM IST";
+export const END_AT = Date.parse("2026-12-21T20:00:00+05:30");
+export const WINDOW_HOURS = (END_AT - START_AT) / 3600000;
+export const WINDOW_LABEL = "34-hour 25-minute planned maintenance window";
+export const REOPEN_LABEL = "21 Dec · 8:00 PM IST";
 export const VERIFICATION_TITLE = "Framework compatibility & system verification pending";
 export const VERIFICATION_MESSAGE = "Scheduled checks cover framework compatibility, dependency security, Cloudflare, payment, delivery, and custom cake AI. Production results are not yet verified.";
 export const PLAN = [
@@ -190,7 +191,7 @@ export const PLAN = [
   ],
   [
     "Post-deployment testing",
-    150,
+    715,
     [
       "Live website accessibility",
       "Live API health",
