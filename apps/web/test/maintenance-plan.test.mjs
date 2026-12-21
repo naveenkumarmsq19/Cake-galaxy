@@ -4,13 +4,14 @@ import { START_AT, END_AT, PLAN, TOTAL_MINUTES, scheduleAt } from "../src/compon
 import { onRequest as webMiddleware } from "../functions/_middleware.js";
 import { onRequest as rootMiddleware } from "../../../functions/_middleware.js";
 
-test("maintenance plan has a 25-hour window and all 130 checklist items", () => {
-  assert.equal(TOTAL_MINUTES, 1500);
-  assert.equal(END_AT - START_AT, 25 * 60 * 60 * 1000);
+test("maintenance plan has a extended window through 21 Dec 8 PM IST and all 130 checklist items", () => {
+  assert.equal(TOTAL_MINUTES, 2065);
+  assert.equal(END_AT - START_AT, 2065 * 60 * 1000);
+  assert.equal(END_AT, Date.parse("2026-12-21T20:00:00+05:30"));
   assert.equal(PLAN.reduce((sum, stage) => sum + stage[2].length, 0), 130);
   assert.equal(scheduleAt(START_AT).percent, 0);
   const middle = scheduleAt(START_AT + 375 * 60000);
-  assert.equal(middle.percent, 25);
+  assert.equal(middle.percent, 18);
   assert.equal(middle.stages[2].status, "Window elapsed");
   assert.equal(middle.stages[3].status, "Current window");
   assert.equal(scheduleAt(END_AT).percent, 100);
@@ -41,6 +42,13 @@ test("both Pages middleware copies display honest timed progress and reopen at e
       assert.equal((await middleware(context("/api/catalog"))).status, 200);
       assert.equal((await middleware(context("/", "HEAD"))).status, 503);
     }
+    Date.now = () => Date.parse("2026-12-21T10:35:00+05:30");
+    for (const middleware of [webMiddleware, rootMiddleware]) {
+      const response = await middleware(context("/"));
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.get("Retry-After"), "33900");
+      assert.match(await response.text(), /21 Dec · 8:00 PM IST/);
+    }
     Date.now = () => END_AT;
     for (const middleware of [webMiddleware, rootMiddleware]) {
       assert.equal(await (await middleware(context("/"))).text(), "normal storefront");
@@ -64,18 +72,18 @@ test("expanded framework, payment and delivery checks without fabricated results
         env: {}, next: async () => new Response("normal storefront")
       });
       assert.equal(response.status, 503);
-      assert.equal(response.headers.get("Retry-After"), "90000");
+      assert.equal(response.headers.get("Retry-After"), "123900");
       const html = await response.text();
       assert.match(html, /Framework compatibility &amp; system verification pending/);
       assert.match(html, /Production results are not yet verified/);
-      assert.match(html, /25-hour planned maintenance window/);
+      assert.match(html, /34-hour 25-minute planned maintenance window/);
       assert.match(html, /130 planned checks/);
       assert.match(html, /React DOM client hydration compatibility/);
       assert.match(html, /Payment-to-order reconciliation/);
       assert.match(html, /Exact 5 km boundary validation/);
       assert.match(html, /Custom cake quotation to checkout consistency/);
-      assert.match(html, /id="h">25/);
-      assert.match(html, /Math.min\(1500,/);
+      assert.match(html, /id="h">34/);
+      assert.match(html, /Math.min\(2065,/);
     }
   } finally { Date.now = originalNow; }
 });
